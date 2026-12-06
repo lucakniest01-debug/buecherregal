@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1115">
+<title>Mein Bücherregal</title>
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #34303b; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #ff5c5c, #ff9f43); border: 3px solid transparent; background-clip: padding-box; }
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --line: #2a2f3a;
+    --text: #e8eaf0; --muted: #8b93a7; --accent: #ff5c5c; --accent2: #ff8a5c;
+    --ungelesen: #8b93a7; --lese: #ffc65c; --gelesen: #4fd1a5; --wunsch: #c58bff; --lent: #5ca8ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse 60% 45% at 8% -5%, rgba(255,92,92,.13), transparent 70%), radial-gradient(ellipse 50% 40% at 100% 0%, rgba(124,58,237,.12), transparent 70%), radial-gradient(ellipse 60% 40% at 50% 110%, rgba(255,138,92,.07), transparent 70%); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  header { position: sticky; top: 0; z-index: 5; background: rgba(15,17,21,.96); backdrop-filter: blur(8px);
+           border-bottom: 1px solid var(--line); padding: 14px 24px 0; }
+  .toprow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; white-space: nowrap; margin-right: 8px; }
+  .logo img { width: 30px; height: 30px; border-radius: 8px; }
+  .logo span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .ver { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 20px; color: var(--muted); background: var(--panel2); border: 1px solid var(--line); }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: transparent; padding: 8px 14px; border-radius: 9px; color: var(--muted); font-weight: 600; transition: background .15s, color .15s; }
+  .seg button.on { background: var(--panel2); color: var(--text); box-shadow: 0 1px 0 rgba(255,255,255,.05) inset; }
+  .search { flex: 1 1 280px; min-width: 220px; max-width: 480px; position: relative; }
+  .search input { width: 100%; height: 42px; border-radius: 999px; padding: 0 70px 0 42px; outline: none; font-size: 14.5px;
+    border: 1px solid #2e3441; background: #1b1f28; box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 2px 10px rgba(0,0,0,.25); }
+  .search input:focus { border-color: rgba(255,92,92,.55); box-shadow: 0 0 0 4px rgba(255,92,92,.12); }
+  .search svg { position: absolute; left: 15px; top: 12px; opacity: .6; }
+  .search kbd { position: absolute; right: 14px; top: 11px; font: 600 11px "Segoe UI"; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; background: var(--panel); }
+  .spacer { flex: 1; }
+  .ibtn { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); display: grid; place-items: center; font-size: 17px; transition: border-color .15s, background .15s; }
+  .ibtn:hover { border-color: #3c4352; background: var(--panel2); }
+  .btn { white-space: nowrap; height: 42px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); font-weight: 600; transition: transform .15s, box-shadow .15s, background .15s; }
+  .btn:hover { background: #262b36; }
+  .btn.primary { border: 0; color: #fff; background: linear-gradient(90deg, var(--accent), var(--accent2)); box-shadow: 0 6px 18px rgba(255,92,92,.28); }
+  .btn.primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(255,92,92,.38); }
+  .btn.danger { color: #ff7b7b; }
+  .btn.small { height: 34px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+
+  .tabrow { display: flex; align-items: center; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .tab { border: 0; background: none; color: var(--muted); padding: 10px 14px 12px; font-weight: 600; position: relative; }
+  .tab .n { font-size: 11px; background: var(--panel2); border-radius: 8px; padding: 1px 7px; margin-left: 6px; color: var(--muted); }
+  .tab.on { color: var(--text); }
+  .tab.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .tab .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  .filters { margin-left: auto; display: flex; gap: 8px; padding-bottom: 8px; }
+  select.pill { height: 34px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); padding: 0 12px; outline: none; }
+
+  main { padding: 22px 24px 60px; }
+  .stats { display: flex; gap: 22px; flex-wrap: wrap; color: var(--muted); margin-bottom: 18px; font-size: 13px; }
+  .stats b { color: var(--text); font-size: 15px; margin-right: 4px; }
+
+  /* Raster */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 18px; }
+  .card { cursor: pointer; position: relative; }
+  .cover { position: relative; aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; background: var(--panel2); border: 1px solid var(--line);
+           box-shadow: 0 10px 24px rgba(0,0,0,.35); transition: transform .2s, box-shadow .2s; }
+  .card:hover .cover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(0,0,0,.5), 0 0 0 1px rgba(255,92,92,.35); }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph { position: absolute; inset: 0; padding: 40px 12px 14px; display: flex; flex-direction: column; justify-content: space-between; }
+  .ph b { font-size: 15px; line-height: 1.2; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .ph small { opacity: .8; }
+  .badge { position: absolute; top: 8px; left: 8px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 20px; background: rgba(15,17,21,.85); backdrop-filter: blur(4px); display: flex; align-items: center; gap: 5px; }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; }
+  .nr { position: absolute; top: 8px; right: 8px; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 8px; background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; }
+  .lentflag { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 8px 6px; font-size: 11.5px; font-weight: 700; color: #cfe4ff; background: linear-gradient(transparent, rgba(20,40,80,.95)); }
+  .stars { color: #ffc65c; letter-spacing: 1px; font-size: 12px; }
+  .meta { margin-top: 9px; }
+  .meta .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .meta .a { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fav { position: absolute; bottom: 8px; right: 8px; font-size: 15px; filter: drop-shadow(0 1px 2px #000); }
+
+  /* Regal */
+  .shelfwrap { background: linear-gradient(#20160f, #1a120c); border: 1px solid #3a2a1c; border-radius: 16px; padding: 18px 22px 6px; box-shadow: inset 0 0 60px rgba(0,0,0,.6), 0 18px 40px rgba(0,0,0,.4); }
+  .shelf { display: flex; align-items: flex-end; gap: 3px; min-height: 236px; padding-top: 20px; padding: 0 6px; position: relative; margin-bottom: 26px; }
+  .shelf::after { content: ""; position: absolute; left: -16px; right: -16px; bottom: -16px; height: 16px; border-radius: 3px;
+    background: linear-gradient(#8a5a34, #6b4224 60%, #4a2c17); box-shadow: 0 8px 14px rgba(0,0,0,.6); }
+  .spine { position: relative; border-radius: 3px 3px 1px 1px; cursor: pointer; display: flex; align-items: center; justify-content: center; overflow: hidden;
+           box-shadow: inset -3px 0 6px rgba(0,0,0,.35), inset 2px 0 2px rgba(255,255,255,.12); transition: transform .18s; flex: none; }
+  .spine:hover { transform: translateY(-10px); }
+  .spine span { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 88%; color: rgba(255,255,255,.92); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .spine::before, .spine::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: rgba(255,215,120,.45); }
+  .spine::before { top: 10px; } .spine::after { bottom: 10px; }
+  .spine.face { width: 140px !important; border-radius: 4px; }
+  .spine.face img { width: 100%; height: 100%; object-fit: cover; }
+  .spine.face::before, .spine.face::after { display: none; }
+  .bk { position: relative; flex: none; width: 116px; height: 174px; margin: 0 9px 0 2px; cursor: pointer; transform-style: preserve-3d;
+        transform: perspective(900px) rotateY(-24deg); transform-origin: left bottom; transition: transform .25s; }
+  .bk:hover { transform: perspective(900px) rotateY(-6deg) translateY(-8px); }
+  .bk .face { position: absolute; inset: 0; border-radius: 2px 5px 5px 2px; overflow: hidden; background: var(--panel2);
+              box-shadow: inset 4px 0 6px rgba(0,0,0,.35), 0 10px 18px rgba(0,0,0,.55); }
+  .bk .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .bk .face::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 7px; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.12), transparent); }
+  .bk .pages { position: absolute; top: 3px; bottom: 3px; right: 0; width: 18px; transform-origin: right center; transform: rotateY(90deg) translateX(18px);
+               background: repeating-linear-gradient(90deg, #f4ecd9 0 1px, #d8cbb0 1px 2px); box-shadow: inset 0 0 6px rgba(0,0,0,.25); }
+  .bk .shade { position: absolute; left: 6px; right: -10px; bottom: -6px; height: 10px; background: radial-gradient(ellipse at center, rgba(0,0,0,.55), transparent 70%); transform: translateZ(-1px); }
+  .shelfempty { color: #8a7560; padding: 40px; text-align: center; }
+
+  /* Leer */
+  .hero { text-align: center; padding: 70px 20px; }
+  .hero .big { font-size: clamp(44px, 7vw, 76px); font-weight: 800; letter-spacing: -1px; line-height: 1; margin: 14px 0 10px; }
+  .hero .big span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .sub { letter-spacing: 6px; color: var(--muted); font-weight: 700; font-size: 13px; margin-bottom: 26px; }
+  .hero p { color: var(--muted); }
+  .none { color: var(--muted); text-align: center; padding: 50px; }
+
+  /* Dialoge */
+  .ov { position: fixed; inset: 0; background: rgba(5,6,9,.72); backdrop-filter: blur(3px); z-index: 20; display: grid; place-items: center; padding: 20px; animation: fade .15s; }
+  @keyframes fade { from { opacity: 0 } }
+  .modal { width: min(980px, 100%); max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  .mhead { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 20; }
+  .mhead h2 { margin: 0; font-size: 18px; }
+  .x { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-size: 18px; line-height: 1; }
+  .mbody { padding: 20px; }
+  .mfoot { display: flex; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--panel); z-index: 20; }
+  .mfoot .grow { flex: 1; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 12px 0 5px; }
+  .in { width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: #13161c; padding: 0 12px; outline: none; }
+  textarea.in { height: 90px; padding: 10px 12px; resize: vertical; }
+  .in:focus { border-color: rgba(255,92,92,.55); box-shadow: 0 0 0 3px rgba(255,92,92,.12); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .row3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0 14px; }
+  .sbox { display: flex; gap: 8px; }
+  .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px; margin-top: 14px; max-height: 330px; overflow: auto; padding: 2px; }
+  .res { cursor: pointer; border-radius: 10px; padding: 6px; border: 1px solid transparent; }
+  .res:hover { background: var(--panel2); border-color: var(--line); }
+  .res.on { border-color: var(--accent); background: rgba(255,92,92,.08); }
+  .res .c { aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; background: var(--panel2); }
+  .res .c img { width: 100%; height: 100%; object-fit: cover; }
+  .res b { display: block; font-size: 12.5px; margin-top: 6px; line-height: 1.25; max-height: 3.75em; overflow: hidden; }
+  .res small { color: var(--muted); font-size: 11.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+  .formgrid { display: grid; grid-template-columns: 170px 1fr; gap: 22px; margin-top: 8px; }
+  .formcov { aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--panel2); position: relative; }
+  .formcov img { width: 100%; height: 100%; object-fit: cover; }
+  .stseg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stseg button { border: 1px solid var(--line); background: var(--panel2); border-radius: 999px; padding: 7px 13px; font-weight: 600; color: var(--muted); }
+  .stseg button.on { color: #10131a; border-color: transparent; }
+  .rate { display: flex; gap: 2px; }
+  .rate button { border: 0; background: none; font-size: 22px; color: #3a404d; padding: 0 2px; }
+  .rate button.on { color: #ffc65c; }
+  .detail { display: grid; grid-template-columns: 240px 1fr; gap: 26px; }
+  .detail .cover { aspect-ratio: 2/3; }
+  .detail h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.15; }
+  .detail .by { color: var(--muted); font-size: 15px; margin-bottom: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+  .chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); }
+  .desc { color: #c3c8d4; white-space: pre-wrap; max-height: 180px; overflow: auto; margin-top: 12px; }
+  .lentbox { display: flex; align-items: center; gap: 10px; background: rgba(92,168,255,.1); border: 1px solid rgba(92,168,255,.35); color: #cfe4ff; padding: 10px 12px; border-radius: 12px; margin-top: 14px; }
+  .bars .barrow { display: grid; grid-template-columns: 150px 1fr 40px; gap: 10px; align-items: center; margin: 7px 0; }
+  .bars .track { height: 10px; background: var(--panel2); border-radius: 6px; overflow: hidden; }
+  .bars .track i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 6px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .kpi b { display: block; font-size: 28px; }
+  .kpi span { color: var(--muted); font-size: 12.5px; }
+  h3 { margin: 18px 0 8px; font-size: 14px; color: var(--muted); text-transform: none; }
+
+  .serlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 18px; }
+  .sercard { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; cursor: pointer; transition: border-color .15s, transform .15s; }
+  .sercard:hover { border-color: rgba(255,92,92,.5); transform: translateY(-2px); }
+  .strip { position: relative; height: 150px; margin: 4px 0 14px; }
+  .strip > div { position: absolute; top: 0; width: 100px; height: 150px; border-radius: 7px; overflow: hidden; background: var(--panel2);
+                 box-shadow: -6px 0 14px rgba(0,0,0,.45); transition: transform .2s; border: 1px solid rgba(255,255,255,.06); }
+  .strip > div.miss { filter: grayscale(1) brightness(.4); }
+  .sercard:hover .strip > div { transform: translateY(-3px); }
+  .strip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .sercard .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  .sercard .cnt { font-size: 22px; font-weight: 800; white-space: nowrap; }
+  .sercard .cnt small { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .sercard.done { border-color: rgba(79,209,165,.5); }
+  .sercard h4 { margin: 0; font-size: 16px; }
+  .sercard .a { color: var(--muted); font-size: 12.5px; }
+  .prog { height: 8px; background: var(--panel2); border-radius: 6px; overflow: hidden; margin-top: 10px; display: flex; }
+  .prog i { display: block; height: 100%; }
+  .progtxt { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .addser { display: flex; gap: 8px; margin-bottom: 18px; max-width: 620px; }
+  .vrow { display: grid; grid-template-columns: 46px 64px 1fr auto; gap: 14px; align-items: center; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  .vrow:last-child { border-bottom: 0; }
+  .vrow .th { width: 46px; height: 69px; border-radius: 5px; overflow: hidden; background: var(--panel2); position: relative; }
+  .vrow .th img { width: 100%; height: 100%; object-fit: cover; }
+  .vrow.miss .th { opacity: .35; filter: grayscale(1); }
+  .vrow .bn { font-weight: 800; font-size: 13px; color: var(--accent2); }
+  .vrow .vt { font-weight: 600; }
+  .vrow .vy { color: var(--muted); font-size: 12px; }
+  .vrow.miss .vt { color: var(--muted); }
+  .tg { display: flex; gap: 8px; }
+  .chk { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .chk i { width: 18px; height: 18px; border-radius: 6px; border: 2px solid #4a5160; display: grid; place-items: center; font-style: normal; font-size: 12px; color: transparent; }
+  .chk.on.own { border-color: rgba(255,198,92,.5); color: #ffe2a6; background: rgba(255,198,92,.1); }
+  .chk.on.own i { background: #ffc65c; border-color: #ffc65c; color: #10131a; }
+  .chk.on.read { border-color: rgba(79,209,165,.5); color: #b9f2dc; background: rgba(79,209,165,.1); }
+  .chk.on.read i { background: #4fd1a5; border-color: #4fd1a5; color: #10131a; }
+  .serhead { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .serhead .big { font-size: 30px; font-weight: 800; }
+  .serhead .big small { font-size: 14px; color: var(--muted); font-weight: 600; margin-left: 6px; }
+  .vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 18px 14px; margin-top: 16px; }
+  .vtile { position: relative; }
+  .vtile .vc { position: relative; aspect-ratio: 2/3; border-radius: 10px; overflow: hidden; background: var(--panel2); border: 2px solid transparent; cursor: pointer;
+               box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .15s, border-color .15s, filter .15s; }
+  .vtile .vc:hover { transform: translateY(-3px); }
+  .vtile .vc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .vtile.miss .vc { filter: grayscale(1) brightness(.45); border-color: #2a2f3a; border-style: dashed; }
+  .vtile.miss .vc:hover { filter: grayscale(.4) brightness(.8); }
+  .vtile.own .vc { border-color: #ffc65c; }
+  .vtile.read .vc { border-color: #4fd1a5; }
+  .vtile .tick { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 15px;
+                 background: rgba(15,17,21,.75); border: 2px solid rgba(255,255,255,.35); color: transparent; z-index: 2; }
+  .vtile.own .tick { background: #ffc65c; border-color: #ffc65c; color: #10131a; }
+  .vtile.read .tick { background: #4fd1a5; border-color: #4fd1a5; color: #10131a; }
+  .vtile .bandno { position: absolute; left: 8px; bottom: 8px; z-index: 2; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 8px; background: rgba(15,17,21,.85); }
+  .vtile.miss .vc::after { content: "fehlt"; position: absolute; inset: auto 0 40% 0; text-align: center; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; font-size: 12px; color: #fff; z-index: 2; }
+  .vtile .vt2 { margin-top: 8px; font-weight: 600; font-size: 13px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.5em; }
+  .vtile.miss .vt2 { color: var(--muted); }
+  .vtile .rd { margin-top: 6px; height: 30px; width: 100%; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  .vtile.read .rd { background: rgba(79,209,165,.14); border-color: rgba(79,209,165,.45); color: #b9f2dc; }
+  .vtile.miss .rd { visibility: hidden; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .serfound { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-top: 12px; border-radius: 14px; cursor: pointer;
+              background: linear-gradient(90deg, rgba(255,92,92,.16), rgba(255,138,92,.08)); border: 1px solid rgba(255,92,92,.45); }
+  .serfound:hover { border-color: var(--accent2); }
+  .serfound .mini { display: flex; }
+  .serfound .mini div { width: 30px; height: 45px; border-radius: 4px; overflow: hidden; margin-right: -10px; border: 2px solid var(--panel); background: var(--panel2); position: relative; }
+  .serfound .mini img { width: 100%; height: 100%; object-fit: cover; }
+  .serfound b { font-size: 15px; }
+  .serfound .go { margin-left: auto; font-weight: 700; color: #ffb59c; white-space: nowrap; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #262b36; border: 1px solid var(--line); padding: 11px 18px; border-radius: 12px; z-index: 40; box-shadow: 0 10px 30px rgba(0,0,0,.5); font-weight: 600; display: none; }
+  .toast.on { display: block; animation: fade .15s; }
+  :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+  @media (max-width: 760px) { header, main { padding-left: 14px; padding-right: 14px; } .detail, .formgrid { grid-template-columns: 1fr; } .detail .cover, .formcov { max-width: 200px; } .row3 { grid-template-columns: 1fr 1fr; } }
+  /* Handy */
+  .ibtn.warn { border-color: rgba(255,123,123,.6); color: #ff7b7b; }
+  .spin { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); border-top-color: var(--accent2); animation: spin .8s linear infinite; vertical-align: -2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .qrbox { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; }
+  .qrbox img { width: 180px; height: 180px; border-radius: 12px; background: #fff; padding: 6px; }
+  .qrbox > div { flex: 1 1 220px; }
+  .syncok { color: var(--gelesen); font-weight: 600; }
+  .syncerr { color: #ff7b7b; font-weight: 600; }
+  @media (max-width: 600px) {
+    header { padding-top: 10px; }
+    .toprow { gap: 8px; }
+    .logo { font-size: 17px; margin-right: 0; }
+    .logo .ver { display: none; }
+    .search { order: 10; flex: 1 1 100%; max-width: none; }
+    .search kbd { display: none; }
+    .search input { padding-right: 16px; }
+    .seg button { padding: 7px 10px; font-size: 13px; }
+    .ibtn { width: 38px; height: 38px; }
+    .btn.primary#bAdd { height: 38px; padding: 0 12px; }
+    .tabrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 6px; }
+    .tabrow::-webkit-scrollbar { display: none; }
+    #tabs { flex-wrap: nowrap !important; }
+    .tab { white-space: nowrap; padding: 9px 10px 11px; }
+    .filters { margin-left: 8px; }
+    main { padding-top: 14px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 12px; }
+    .ov { padding: 0; place-items: end center; }
+    .modal { border-radius: 18px 18px 0 0; max-height: 94vh; }
+    .mbody { padding: 14px; }
+    .mfoot { flex-wrap: wrap; padding: 10px 14px; }
+    .vgrid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px 10px; }
+    .serhead .big { font-size: 24px; }
+    .sbox { flex-wrap: wrap; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="toprow">
+    <div class="logo"><img src="icon.png" alt="">Mein <span>Bücherregal</span> <em class="ver" style="font-style:normal">Version 1.11</em></div>
+    <div class="seg" role="group" aria-label="Ansicht">
+      <button id="vGrid" class="on">▦ Raster</button>
+      <button id="vShelf">📚 Regal</button>
+      <button id="vSeries">🔢 Reihen</button>
+    </div>
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" placeholder="Titel, Autor, Reihe suchen …" aria-label="Suchen">
+      <kbd>Strg F</kbd>
+    </div>
+    <div class="spacer"></div>
+    <button class="ibtn" id="bSync" title="Abgleich PC ↔ Handy" hidden>☁</button>
+    <button class="ibtn" id="bStats" title="Statistik">📊</button>
+    <button class="ibtn" id="bMore" title="Export &amp; Daten">⚙</button>
+    <button class="btn primary" id="bAdd">+ Hinzufügen</button>
+  </div>
+  <div class="tabrow">
+    <div id="tabs" style="display:flex;flex-wrap:wrap"></div>
+    <div class="filters">
+      <select class="pill" id="fGenre" aria-label="Genre"></select>
+      <select class="pill" id="fSort" aria-label="Sortierung">
+        <option value="added">Zuletzt hinzugefügt</option>
+        <option value="title">Titel A–Z</option>
+        <option value="author">Autor</option>
+        <option value="series">Reihe & Band</option>
+        <option value="rating">Bewertung</option>
+      </select>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="stats" id="stats"></div>
+  <div id="view"></div>
+</main>
+<div id="modal"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const ST = {
+  ungelesen: { n: 'Ungelesen', c: 'var(--ungelesen)' },
+  lese:      { n: 'Lese ich gerade', c: 'var(--lese)' },
+  gelesen:   { n: 'Gelesen', c: 'var(--gelesen)' },
+  wunsch:    { n: 'Wunschliste', c: 'var(--wunsch)' },
+};
+let S = { books: [], version: 0, today: '' }, tab = 'alle', view = 'grid';
+try { view = localStorage.getItem('regalView') || 'grid'; } catch (e) {}
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s ?? '').toLowerCase();
+const dmy = d => d ? new Date(d + 'T12:00').toLocaleDateString('de-DE') : '';
+const stars = n => n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '';
+const hash = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); };
+const hue = b => hash(b.series || b.title) % 360;
+const okUrl = u => !!u && (u.startsWith('https://') || u.startsWith('/isbncover/'));
+const APP_VERSION = '1.11';
+// Handy-App (GitHub Pages) oder PC-Programm? Zum Testen am PC: …/?handy
+const PHONE = location.hostname.endsWith('github.io') || /[?&]handy\b/.test(location.search);
+document.documentElement.classList.toggle('phone', PHONE);
+
+/* Cover auf dem Handy: direkt aus dem Internet, mehrere Quellen nacheinander.
+   Die Ersatz-Adressen hängen als „#alt=…“ an der Bild-Adresse (wird nicht mitgeschickt). */
+function isbn10(i) {
+  if (i.length === 10) return i;
+  if (i.length !== 13 || !i.startsWith('978')) return '';
+  const core = i.slice(3, 12); let sum = 0;
+  for (let k = 0; k < 9; k++) sum += (10 - k) * +core[k];
+  const c = (11 - sum % 11) % 11;
+  return core + (c === 10 ? 'X' : c);
+}
+function coverURLs(isbn) {
+  isbn = String(isbn || '').toUpperCase().replace(/[^0-9X]/g, '');
+  if (isbn.length !== 10 && isbn.length !== 13) return [];
+  const l = [], i10 = isbn10(isbn);
+  if (i10) l.push(`https://images-na.ssl-images-amazon.com/images/P/${i10}.03.LZZZZZZZ.jpg`);
+  l.push(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`, `https://books.google.com/books/content?vid=ISBN${isbn}&printsec=frontcover&img=1&zoom=1`);
+  return l;
+}
+function phoneSrc(u, isbn) {
+  const l = [];
+  if (u && u.startsWith('https://') && !u.includes('portal.dnb.de')) l.push(u);
+  const isbns = u && u.startsWith('/isbncover/') ? u.slice(11).split(',') : [];
+  if (isbn && !isbns.includes(isbn)) isbns.push(isbn);
+  for (const i of isbns) for (const x of coverURLs(i)) if (!l.includes(x)) l.push(x);
+  return l.length ? l[0] + (l.length > 1 ? '#alt=' + encodeURIComponent(l.slice(1).join(' ')) : '') : '';
+}
+const pic = u => PHONE ? phoneSrc(u, '') : u;
+const coverSrc = b => PHONE ? phoneSrc(b.coverUrl, b.isbn) : b.hasCover ? `/cover/${b.id}?v=${S.version}` : (okUrl(b.coverUrl) ? b.coverUrl : (b.isbn ? '/isbncover/' + b.isbn : ''));
+function nextCover(img) {
+  const s = img.getAttribute('src') || '', i = s.indexOf('#alt=');
+  if (i < 0) return false;
+  const rest = decodeURIComponent(s.slice(i + 5)).split(' ').filter(Boolean);
+  if (!rest.length) return false;
+  const nx = rest.shift();
+  img.setAttribute('src', nx + (rest.length ? '#alt=' + encodeURIComponent(rest.join(' ')) : ''));
+  return true;
+}
+// muss vor den anderen Fehler-Behandlungen stehen: erst die nächste Quelle probieren, dann Platzhalter
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && nextCover(e.target)) e.stopImmediatePropagation(); }, true);
+// Amazon liefert bei fehlendem Cover ein 1×1-Pixel-Bild statt eines Fehlers
+document.addEventListener('load', e => { const t = e.target; if (t.tagName === 'IMG' && t.naturalWidth > 0 && t.naturalWidth < 20 && !nextCover(t)) t.dispatchEvent(new Event('error')); }, true);
+
+async function api(p, body) {
+  let j;
+  if (PHONE) j = Local.call(p, body); // Handy: alles im Speicher des Handys
+  else {
+    const r = await fetch(p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+    j = await r.json().catch(() => ({ error: 'Keine Verbindung zum Programm.' }));
+    if (!r.ok || j.error) throw new Error(j.error || 'Fehler');
+  }
+  setState(j);
+  if (body) Sync.changed();
+  return j;
+}
+function setState(j) {
+  S = j; S.series = S.series || {}; S.deleted = S.deleted || {};
+  try { render(); } catch (e) { console.error(e); toast('Anzeigefehler: ' + e.message); }
+}
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3000); }
+
+/* ---------- Liste ---------- */
+function filtered() {
+  const q = norm($('#q').value).trim(), g = $('#fGenre').value, so = $('#fSort').value;
+  let l = S.books.filter(b =>
+    (tab === 'alle' ? b.status !== 'wunsch' : tab === 'verliehen' ? !!b.lentTo : tab === 'fav' ? b.fav : b.status === tab) &&
+    (!g || b.genre === g) &&
+    (!q || norm([b.title, b.author, b.series, b.genre, b.isbn, b.lentTo].join(' ')).includes(q)));
+  const by = { title: (a, b) => a.title.localeCompare(b.title, 'de'), author: (a, b) => (a.author || '~').localeCompare(b.author || '~', 'de') || a.title.localeCompare(b.title, 'de'),
+    series: (a, b) => (a.series || '~').localeCompare(b.series || '~', 'de') || nrKey(a.seriesNr) - nrKey(b.seriesNr) || a.title.localeCompare(b.title, 'de'),
+    rating: (a, b) => b.rating - a.rating || a.title.localeCompare(b.title, 'de'), added: (a, b) => (b.added || '').localeCompare(a.added || '') || b.id.localeCompare(a.id) };
+  return l.sort(by[so] || by.added);
+}
+function placeholder(b) {
+  const h = hue(b);
+  return `<div class="ph" style="background:linear-gradient(160deg,hsl(${h} 45% 34%),hsl(${(h + 40) % 360} 50% 16%))"><b>${esc(b.title)}</b><small>${esc(b.author)}</small></div>`;
+}
+function card(b) {
+  const src = coverSrc(b);
+  return `<div class="card" data-id="${esc(b.id)}" tabindex="0" role="button" aria-label="${esc(b.title)}">
+    <div class="cover">${src ? `<img src="${esc(src)}" alt="" loading="lazy" data-ph="1">` : placeholder(b)}
+      <span class="badge"><i style="background:${ST[b.status].c}"></i>${ST[b.status].n}</span>
+      ${b.seriesNr ? `<span class="nr">${esc(nrLabel(b.seriesNr))}</span>` : ''}
+      ${b.lentTo ? `<div class="lentflag">↗ Verliehen an ${esc(b.lentTo)}</div>` : b.fav ? '<span class="fav">❤</span>' : ''}
+    </div>
+    <div class="meta"><div class="t">${esc(b.title)}</div><div class="a">${esc(b.author || '–')}</div>${b.rating ? `<div class="stars">${stars(b.rating)}</div>` : ''}</div>
+  </div>`;
+}
+function renderShelf(list) {
+  const box = document.createElement('div'); box.className = 'shelfwrap';
+  if (!list.length) { box.innerHTML = '<div class="shelfempty">Dieses Regalbrett ist noch leer.</div>'; return box; }
+  const W = Math.max(300, $('#view').clientWidth - 58);
+  let row = [], w = 0; const rows = [];
+  for (const b of list) {
+    const src = coverSrc(b), face = !!src;
+    const bw = face ? 127 : Math.max(26, Math.min(56, 18 + Math.round((b.pages || 180) / 14)));
+    if (w + bw + 3 > W && row.length) { rows.push(row); row = []; w = 0; }
+    row.push({ b, bw, face, src }); w += bw + 3;
+  }
+  if (row.length) rows.push(row);
+  box.innerHTML = rows.map(r => `<div class="shelf">${r.map(({ b, bw, face, src }) => {
+    const h = hue(b), ht = 165 + hash(b.id) % 50, l = 26 + hash(b.title) % 18;
+    return face ? `<div class="bk" data-id="${esc(b.id)}" title="${esc(b.title + (b.author ? ' – ' + b.author : ''))}" tabindex="0" role="button"><div class="shade"></div><div class="pages"></div>
+        <div class="face">${placeholder(b)}<img src="${esc(src)}" alt="${esc(b.title)}" loading="lazy" data-fb="1"></div></div>`
+      : `<div class="spine" data-id="${esc(b.id)}" title="${esc(b.title + (b.author ? ' – ' + b.author : ''))}" style="width:${bw}px;height:${ht}px;background:linear-gradient(90deg,hsl(${h} 42% ${l}%),hsl(${h} 46% ${l + 9}%) 45%,hsl(${h} 42% ${l - 4}%))"><span>${esc(b.title)}</span></div>`;
+  }).join('')}</div>`).join('');
+  return box;
+}
+function render() {
+  const B = S.books, cnt = k => B.filter(b => k === 'alle' ? b.status !== 'wunsch' : k === 'verliehen' ? !!b.lentTo : k === 'fav' ? b.fav : b.status === k).length;
+  const tabs = [['alle', 'Alle', ''], ['ungelesen', 'Ungelesen', ST.ungelesen.c], ['lese', 'Lese ich gerade', ST.lese.c], ['gelesen', 'Gelesen', ST.gelesen.c], ['wunsch', 'Wunschliste', ST.wunsch.c], ['verliehen', 'Verliehen', 'var(--lent)'], ['fav', 'Lieblinge', 'var(--accent)']];
+  $('#tabs').innerHTML = tabs.map(([k, n, c]) => `<button class="tab${tab === k ? ' on' : ''}" data-tab="${k}">${c ? `<i class="dot" style="background:${c}"></i>` : ''}${n}<span class="n">${cnt(k)}</span></button>`).join('');
+  const genres = [...new Set(B.map(b => b.genre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  const gv = $('#fGenre').value;
+  $('#fGenre').innerHTML = '<option value="">Alle Genres</option>' + genres.map(g => `<option>${esc(g)}</option>`).join('');
+  $('#fGenre').value = genres.includes(gv) ? gv : '';
+  $('#vGrid').classList.toggle('on', view === 'grid'); $('#vShelf').classList.toggle('on', view === 'shelf'); $('#vSeries').classList.toggle('on', view === 'series');
+
+  const own = B.filter(b => b.status !== 'wunsch'), read = own.filter(b => b.status === 'gelesen');
+  const yr = S.today.slice(0, 4), thisYear = read.filter(b => (b.finished || '').startsWith(yr)).length;
+  $('#stats').innerHTML = own.length ? `<span><b>${own.length}</b>Bücher im Regal</span><span><b>${read.length}</b>gelesen</span><span><b>${thisYear}</b>in ${yr} gelesen</span><span><b>${read.reduce((a, b) => a + (b.pages || 0), 0).toLocaleString('de-DE')}</b>Seiten gelesen</span>${cnt('verliehen') ? `<span><b>${cnt('verliehen')}</b>verliehen</span>` : ''}` : '';
+
+  const v = $('#view'); v.innerHTML = '';
+  if (!B.length) {
+    v.innerHTML = `<div class="hero"><div style="font-size:64px">📚</div><div class="big">Mein <span>Bücherregal</span></div><div class="sub">BÜCHER · REIHEN · WUNSCHLISTE</div>
+      <p>Dein Regal ist noch leer. Füge mit „+ Hinzufügen“ dein erstes Buch hinzu – einfach Titel oder ISBN eintippen, das Cover kommt automatisch.</p>
+      <p><button class="btn primary" id="heroAdd">+ Erstes Buch hinzufügen</button></p></div>`;
+    return;
+  }
+  if (view === 'series') { renderSeriesList(); return; }
+  const list = filtered();
+  if (view === 'shelf') {
+    // im Regal stehen Reihen in Band-Reihenfolge nebeneinander
+    const sl = $('#fSort').value === 'added' ? [...list].sort((a, b) => (a.series || '\uffff' + a.title).localeCompare(b.series || '\uffff' + b.title, 'de') || (parseFloat(a.seriesNr) || 0) - (parseFloat(b.seriesNr) || 0)) : list;
+    v.appendChild(renderShelf(sl)); return;
+  }
+  v.innerHTML = list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="none">Hier ist nichts – ${$('#q').value ? 'keine Treffer für deine Suche.' : 'noch keine Bücher in diesem Bereich.'}</div>`;
+}
+document.addEventListener('error', e => { if (e.target.dataset && e.target.dataset.fb) { e.target.style.visibility = 'hidden'; return; } }, true);
+document.addEventListener('error', e => { if (e.target.dataset && e.target.dataset.ph) { const b = S.books.find(x => x.id === e.target.closest('[data-id]')?.dataset.id); if (b) e.target.outerHTML = placeholder(b); } }, true);
+
+/* ---------- Details ---------- */
+function openModal(html) { $('#modal').innerHTML = `<div class="ov" id="ov">${html}</div>`; const f = $('#modal').querySelector('[autofocus]'); f && f.focus(); }
+function closeModal() { $('#modal').innerHTML = ''; }
+function showDetail(id) {
+  const b = S.books.find(x => x.id === id); if (!b) return;
+  const src = coverSrc(b);
+  openModal(`<div class="modal" role="dialog" aria-label="${esc(b.title)}"><div class="mhead"><h2>Buch</h2><button class="x" data-close aria-label="Schließen">×</button></div>
+   <div class="mbody detail">
+    <div><div class="cover">${src ? `<img src="${esc(src)}" alt="" data-ph="1">` : placeholder(b)}</div></div>
+    <div>
+     <h1>${esc(b.title)}</h1><div class="by">${esc(b.author || 'Autor unbekannt')}</div>
+     <div class="stseg" id="dStatus">${Object.entries(ST).map(([k, s]) => `<button data-st="${k}" class="${b.status === k ? 'on' : ''}" style="${b.status === k ? `background:${s.c}` : ''}">${s.n}</button>`).join('')}</div>
+     <div class="rate" id="dRate" style="margin-top:12px" aria-label="Bewertung">${[1, 2, 3, 4, 5].map(i => `<button data-r="${i}" class="${i <= b.rating ? 'on' : ''}" aria-label="${i} Sterne">★</button>`).join('')}
+       <button data-fav style="margin-left:10px;color:${b.fav ? 'var(--accent)' : '#3a404d'}" aria-label="Liebling">❤</button></div>
+     <div class="chips">${[b.series && `Reihe: ${b.series}${b.seriesNr ? ' · ' + nrLabel(b.seriesNr) : ''}`, b.genre, b.year, b.pages && b.pages + ' Seiten', b.publisher, b.isbn && 'ISBN ' + b.isbn, b.finished && b.status === 'gelesen' && 'Gelesen am ' + dmy(b.finished), b.added && 'Im Regal seit ' + dmy(b.added)].filter(Boolean).map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>
+     ${b.lentTo ? `<div class="lentbox">↗ <span style="flex:1">Verliehen an <b>${esc(b.lentTo)}</b>${b.lentDate ? ' seit ' + dmy(b.lentDate) : ''}</span><button class="btn small" data-back>Zurückbekommen</button></div>` : ''}
+     ${b.note ? `<h3>Meine Notiz</h3><div class="desc">${esc(b.note)}</div>` : ''}
+     ${b.description ? `<h3>Worum geht's?</h3><div class="desc">${esc(b.description)}</div>` : ''}
+    </div></div>
+   <div class="mfoot"><button class="btn danger" data-del>Löschen</button><span class="grow"></span>${b.series ? '<button class="btn" data-ser>🔢 Alle Bände der Reihe</button>' : ''}<button class="btn" data-lend>${b.lentTo ? 'Verleihen ändern' : 'Verleihen'}</button><button class="btn primary" data-edit>Bearbeiten</button></div></div>`);
+  const m = $('#modal');
+  m.querySelectorAll('[data-st]').forEach(x => x.onclick = () => api('/api/book/quick', { ID: id, Field: 'status', Value: x.dataset.st }).then(() => { showDetail(id); toast('Status: ' + ST[x.dataset.st].n); }));
+  m.querySelectorAll('[data-r]').forEach(x => x.onclick = () => { const n = +x.dataset.r === b.rating ? 0 : +x.dataset.r; api('/api/book/quick', { ID: id, Field: 'rating', Num: n }).then(() => showDetail(id)); });
+  m.querySelector('[data-fav]').onclick = () => api('/api/book/quick', { ID: id, Field: 'fav' }).then(() => showDetail(id));
+  m.querySelector('[data-back]') && (m.querySelector('[data-back]').onclick = () => api('/api/book/quick', { ID: id, Field: 'return' }).then(() => { showDetail(id); toast('Wieder im Regal 🙂'); }));
+  m.querySelector('[data-edit]').onclick = () => openEditor(b);
+  m.querySelector('[data-lend]').onclick = () => openEditor(b, true);
+  m.querySelector('[data-ser]') && (m.querySelector('[data-ser]').onclick = () => openSeries(b.series));
+  const del = m.querySelector('[data-del]');
+  del.onclick = () => { if (del.dataset.sure) { api('/api/book/delete', { ID: id }).then(() => { closeModal(); toast('Gelöscht.'); }); } else { del.dataset.sure = 1; del.textContent = 'Wirklich löschen?'; setTimeout(() => { del.dataset.sure = ''; del.textContent = 'Löschen'; }, 3000); } };
+}
+
+/* ---------- Hinzufügen / Bearbeiten ---------- */
+let draft = {}, found = [];
+function openEditor(b, focusLend) {
+  draft = b ? { ...b } : { status: 'ungelesen', rating: 0 };
+  const isNew = !b;
+  openModal(`<div class="modal" role="dialog"><div class="mhead"><h2>${isNew ? 'Buch hinzufügen' : 'Buch bearbeiten'}</h2><button class="x" data-close aria-label="Schließen">×</button></div>
+   <div class="mbody">
+    ${isNew ? `<div class="sbox"><input class="in" id="sq" placeholder="Titel, Autor oder ISBN eintippen – z. B. „Paluten Freedom“" autofocus><button class="btn primary" id="sgo">Suchen</button></div>
+      <div class="hint" id="shint">Tipp: Die ISBN steht hinten auf dem Buch über dem Strichcode. Du kannst auch alles selbst eintragen.</div>
+      <div id="sbanner"></div><div class="results" id="sres"></div>` : ''}
+    <div class="formgrid" id="form">
+     <div><div class="formcov" id="fcov"></div><label for="eCover">Cover-Link (optional)</label><input class="in" id="eCover" placeholder="https://…"></div>
+     <div>
+      <label for="eTitle">Titel *</label><input class="in" id="eTitle" ${isNew ? '' : 'autofocus'}>
+      <div class="row2"><div><label for="eAuthor">Autor</label><input class="in" id="eAuthor"></div><div><label for="eGenre">Genre</label><input class="in" id="eGenre" list="genres"></div></div>
+      <div class="row3"><div><label for="eSeries">Reihe</label><input class="in" id="eSeries" list="series" placeholder="z. B. Freedom"></div><div><label for="eNr">Band</label><input class="in" id="eNr"></div><div><label for="eYear">Jahr</label><input class="in" id="eYear"></div></div>
+      <div class="row3"><div><label for="eIsbn">ISBN</label><input class="in" id="eIsbn"></div><div><label for="ePages">Seiten</label><input class="in" id="ePages" inputmode="numeric"></div><div><label for="ePub">Verlag</label><input class="in" id="ePub"></div></div>
+      <label>Status</label><div class="stseg" id="eStatus"></div>
+      <label>Bewertung</label><div class="rate" id="eRate"></div>
+      <div class="row2"><div><label for="eLent">Verliehen an</label><input class="in" id="eLent" placeholder="Name"></div><div><label for="eLentDate">seit</label><input class="in" id="eLentDate" type="date"></div></div>
+      <label for="eNote">Meine Notiz</label><textarea class="in" id="eNote"></textarea>
+      <input type="hidden" id="eDesc">
+     </div>
+    </div>
+   </div>
+   <div class="mfoot"><span class="grow"></span><button class="btn" data-close>Abbrechen</button><button class="btn primary" id="eSave">Speichern</button></div></div>
+   <datalist id="genres">${[...new Set(['Roman', 'Fantasy', 'Krimi', 'Thriller', 'Science-Fiction', 'Kinderbuch', 'Jugendbuch', 'Comic', 'Manga', 'Sachbuch', 'Biografie', 'Kochbuch', ...S.books.map(x => x.genre).filter(Boolean)])].map(g => `<option value="${esc(g)}">`).join('')}</datalist>
+   <datalist id="series">${[...new Set(S.books.map(x => x.series).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('')}</datalist>`);
+  fillForm();
+  if (isNew) {
+    $('#sgo').onclick = doSearch;
+    $('#sq').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+  }
+  $('#eSave').onclick = save;
+  $('#eTitle').addEventListener('input', () => { if (!coverSrc(draft)) showFormCover(); });
+  $('#eCover').addEventListener('change', () => { draft.coverUrl = $('#eCover').value.trim(); draft.hasCover = false; showFormCover(); });
+  if (focusLend) setTimeout(() => { $('#eLent').focus(); if (!$('#eLentDate').value) $('#eLentDate').value = S.today; }, 30);
+}
+function fillForm() {
+  const d = draft, set = (id, v) => $(id).value = v ?? '';
+  set('#eTitle', d.title); set('#eAuthor', d.author); set('#eGenre', d.genre); set('#eSeries', d.series); set('#eNr', d.seriesNr); set('#eYear', d.year);
+  set('#eIsbn', d.isbn); set('#ePages', d.pages || ''); set('#ePub', d.publisher); set('#eLent', d.lentTo); set('#eLentDate', d.lentDate); set('#eNote', d.note); set('#eDesc', d.description);
+  set('#eCover', d.hasCover ? '' : d.coverUrl);
+  drawStatus(); drawRate(); showFormCover();
+}
+function drawStatus() {
+  $('#eStatus').innerHTML = Object.entries(ST).map(([k, s]) => `<button type="button" data-st="${k}" class="${draft.status === k ? 'on' : ''}" style="${draft.status === k ? `background:${s.c}` : ''}">${s.n}</button>`).join('');
+  $('#eStatus').querySelectorAll('button').forEach(x => x.onclick = () => { draft.status = x.dataset.st; drawStatus(); });
+}
+function drawRate() {
+  $('#eRate').innerHTML = [1, 2, 3, 4, 5].map(i => `<button type="button" data-r="${i}" class="${i <= draft.rating ? 'on' : ''}" aria-label="${i} Sterne">★</button>`).join('');
+  $('#eRate').querySelectorAll('button').forEach(x => x.onclick = () => { draft.rating = +x.dataset.r === draft.rating ? 0 : +x.dataset.r; drawRate(); });
+}
+function showFormCover() {
+  const src = coverSrc(draft);
+  $('#fcov').innerHTML = src ? `<img src="${esc(src)}" alt="">` : placeholder({ title: $('#eTitle')?.value || draft.title || 'Neues Buch', author: draft.author || '', series: draft.series });
+}
+const isbnLike = q => /^[\d\- ]{9,17}[\dxX]?$/.test(q.trim());
+function seriesFrom(t) {
+  const m = String(t || '').match(/(.*?)[,\s–-]*\bBand\s*(\d+)/i);
+  if (!m) return {};
+  let s = m[1].replace(/^(ein|eine)\s+(roman|comic|abenteuer)\s+aus\s+der\s+welt\s+von\s+/i, '').replace(/\s+von\s+[^,]+$/i, '').replace(/[:,\s–-]+$/, '').trim();
+  if (s.length > 3 && s === s.toUpperCase()) s = s.charAt(0) + s.slice(1).toLowerCase();
+  return { series: s, seriesNr: m[2] };
+}
+async function doSearch() {
+  const q = $('#sq').value.trim(); if (!q) return;
+  $('#shint').textContent = 'Suche …'; $('#sres').innerHTML = ''; $('#sbanner').innerHTML = '';
+  found = [];
+  let srvErr = '';
+  try {
+    const r = PHONE ? await Phone.search(q) : await (await fetch('/api/search?q=' + encodeURIComponent(q))).json();
+    srvErr = r.error || '';
+    for (const h of r.hits || []) found.push({ title: h.title, author: h.author, year: h.year, isbn: h.isbn, pages: h.pages || 0, publisher: h.publisher || '', genre: h.genre || '',
+      description: String(h.description || '').replace(/<[^>]+>/g, ''), coverUrl: h.coverUrl || '', series: h.series || '', seriesNr: h.seriesNr || '' });
+  } catch (e) { srvErr = e.message; }
+  const have = new Set(found.map(f => f.isbn || norm(f.title + '|' + f.author)));
+  const gq = isbnLike(q) ? 'isbn:' + q.replace(/[^\dxX]/g, '') : q;
+  if (found.length < 5) try {
+    const r = await fetch('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(gq) + '&maxResults=24&printType=books');
+    const j = await r.json();
+    for (const it of j.items || []) {
+      const v = it.volumeInfo || {}, ids = v.industryIdentifiers || [];
+      const isbn = (ids.find(x => x.type === 'ISBN_13') || ids.find(x => x.type === 'ISBN_10') || {}).identifier || '';
+      const img = (v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail) || '').replace('http://', 'https://').replace('&edge=curl', '');
+      const se = seriesFrom((v.subtitle || '') + ' ' + v.title);
+      if (have.has(isbn || norm((v.title || '') + '|' + (v.authors || []).join(', ')))) continue;
+      found.push({ title: v.title || '', author: (v.authors || []).join(', '), year: (v.publishedDate || '').slice(0, 4), isbn, pages: v.pageCount || 0, publisher: v.publisher || '',
+        genre: (v.categories || [])[0] || '', description: String(v.description || '').replace(/<[^>]+>/g, ''), coverUrl: img, ...se });
+    }
+  } catch (e) {}
+  if (!found.length) {
+    try {
+      const r = await fetch('https://openlibrary.org/search.json?limit=24&fields=title,author_name,first_publish_year,isbn,cover_i,number_of_pages_median&q=' + encodeURIComponent(q.replace(/[^\dxX]/g, '').length >= 10 && isbnLike(q) ? q.replace(/[^\dxX]/g, '') : q));
+      const j = await r.json();
+      for (const d of j.docs || []) found.push({ title: d.title || '', author: (d.author_name || []).join(', '), year: String(d.first_publish_year || ''), isbn: (d.isbn || []).find(x => x.length === 13) || (d.isbn || [])[0] || '',
+        pages: d.number_of_pages_median || 0, coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '', ...seriesFrom(d.title) });
+    } catch (e) {}
+  }
+  const groups = new Map();
+  found.forEach(f => { if (f.series && f.seriesNr) { const k = skey(f.series); const g = groups.get(k) || { name: f.series, author: f.author, items: [] }; g.items.push(f); groups.set(k, g); } });
+  const banners = [...groups.values()].filter(g => g.items.length >= 2 || groups.size === 1).sort((a, b) => b.items.length - a.items.length).slice(0, 3).map(g => `<div class="serfound" data-serfound="${esc(g.name)}" data-author="${esc(g.author || '')}" tabindex="0" role="button">
+      <div class="mini">${g.items.slice(0, 4).map(f => `<div>${f.coverUrl ? `<img src="${esc(pic(f.coverUrl))}" alt="" data-fb="1">` : ''}</div>`).join('')}</div>
+      <div><b>Reihe gefunden: ${esc(g.name)}</b><div class="hint" style="margin:0">${esc(g.author || '')} – alle Bände auf einen Blick anzeigen und abhaken</div></div><span class="go">Alle Bände →</span></div>`).join('');
+  $('#sbanner').innerHTML = banners;
+  $('#sbanner').querySelectorAll('[data-serfound]').forEach(x => x.onclick = () => { closeModal(); openSeries(x.dataset.serfound, 'Tipp auf jedes Cover, das du hast. Gelesene Bände kannst du darunter markieren.', x.dataset.author); });
+  $('#shint').textContent = found.length ? `${found.length} Treffer – klick auf dein Buch, dann unten prüfen und speichern.` : 'Nichts gefunden' + (srvErr ? ' (' + srvErr + ')' : '') + '. Trag das Buch einfach unten selbst ein.';
+  $('#sres').innerHTML = found.map((f, i) => `<div class="res" data-i="${i}" tabindex="0"><div class="c" style="position:relative">${placeholder(f)}${f.coverUrl ? `<img src="${esc(pic(f.coverUrl))}" alt="" loading="lazy" data-fb="1" style="position:absolute;inset:0">` : ''}</div><b>${esc(f.title)}</b><small>${esc(f.author)}${f.year ? ' · ' + esc(f.year) : ''}</small></div>`).join('');
+  $('#sres').querySelectorAll('.res').forEach(x => x.onclick = () => {
+    $('#sres').querySelectorAll('.res').forEach(y => y.classList.toggle('on', y === x));
+    const f = found[+x.dataset.i];
+    Object.assign(draft, f, { hasCover: false });
+    fillForm(); $('#eTitle').focus();
+    $('#form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+function save() {
+  const v = id => $(id).value.trim();
+  const body = { ID: draft.id || '', Title: v('#eTitle'), Author: v('#eAuthor'), Genre: v('#eGenre'), Series: v('#eSeries'), SeriesNr: v('#eNr'), Year: v('#eYear'), ISBN: v('#eIsbn'),
+    Pages: parseInt(v('#ePages')) || 0, Publisher: v('#ePub'), Status: draft.status, Rating: draft.rating || 0, LentTo: v('#eLent'), LentDate: v('#eLent') ? (v('#eLentDate') || S.today) : '',
+    Note: v('#eNote'), Description: v('#eDesc'), Finished: draft.finished || '', Fav: !!draft.fav, CoverURL: v('#eCover') || (draft.hasCover ? draft.coverUrl : draft.coverUrl) || '' };
+  if (!body.Title) { toast('Bitte einen Titel eingeben.'); $('#eTitle').focus(); return; }
+  const isNew = !draft.id;
+  api('/api/book', body).then(() => {
+    closeModal(); toast(isNew ? `„${body.Title}“ steht jetzt im Regal.` : 'Gespeichert.');
+    if (isNew && body.Series) openSeries(body.Series, `„${body.Title}“ gehört zur Reihe ${body.Series}. Tipp auf alle anderen Bände, die du auch hast:`, body.Author);
+  }).catch(e => toast(e.message));
+}
+
+
+/* ---------- Reihen ---------- */
+const skey = s => String(s || '').trim().toLowerCase();
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const nrKey = nr => { const s = String(nr || ''); return /^C\d+$/i.test(s) ? 10000 + parseInt(s.slice(1), 10) : (parseFloat(s) || 0); };
+const numSort = (a, b) => nrKey(a.nr) - nrKey(b.nr);
+const nrLabel = nr => { const s = String(nr || ''); if (/^C\d+$/i.test(s)) return 'Comic'; return 'Band ' + s; };
+function seriesNames() {
+  const m = new Map();
+  S.books.forEach(b => { if (b.series) m.set(skey(b.series), m.get(skey(b.series)) || b.series); });
+  Object.values(S.series || {}).forEach(x => { if (!m.has(skey(x.name))) m.set(skey(x.name), x.name); });
+  return [...m.values()];
+}
+// alle Bände einer Reihe: aus der gespeicherten Liste + eigene Bücher, Lücken aufgefüllt
+function seriesVolumes(name) {
+  const k = skey(name), sr = (S.series || {})[k], map = new Map();
+  ((sr && sr.volumes) || []).forEach(v => map.set(String(v.nr), { ...v, nr: String(v.nr) }));
+  const mine = S.books.filter(b => skey(b.series) === k);
+  mine.forEach(b => { const nr = String(b.seriesNr || '').trim(); if (!nr) return; const v = map.get(nr) || { nr, title: b.title }; v.book = b; if (!v.title) v.title = b.title; map.set(nr, v); });
+  const nums = [...map.keys()].map(Number).filter(n => Number.isInteger(n) && n > 0);
+  if (nums.length) { const mx = Math.max(...nums); for (let i = 1; i <= mx; i++) if (!map.has(String(i))) map.set(String(i), { nr: String(i), title: '', gap: true }); }
+  const vols = [...map.values()].sort(numSort);
+  const extra = mine.filter(b => !String(b.seriesNr || '').trim());
+  const author = (sr && sr.author) || (mine.find(b => b.author) || {}).author || '';
+  return { name: (mine[0] && mine[0].series) || (sr && sr.name) || name, author, vols, extra, loaded: !!sr };
+}
+const owns = v => v.book && v.book.status !== 'wunsch';
+const reads = v => v.book && v.book.status === 'gelesen';
+function volCover(v) {
+  if (PHONE) return phoneSrc(okUrl(v.coverUrl) ? v.coverUrl : (v.book ? v.book.coverUrl : ''), v.isbn || (v.book && v.book.isbn) || '');
+  if (v.book && v.book.hasCover) return coverSrc(v.book); return okUrl(v.coverUrl) && !v.coverUrl.includes('portal.dnb.de') ? v.coverUrl : (v.isbn ? '/isbncover/' + v.isbn : (v.book ? coverSrc(v.book) : '')); }
+function renderSeriesList() {
+  const names = seriesNames();
+  const v = $('#view');
+  const cards = names.map(n => {
+    const s = seriesVolumes(n), own = s.vols.filter(owns).length, rd = s.vols.filter(reads).length, tot = s.vols.length || 1;
+    const shown = s.vols.slice(0, 16), cntShown = shown.length;
+    // Cover gleichmäßig über die Kartenbreite verteilt
+    const strip = shown.map((x, i) => { const c = volCover(x), o = owns(x);
+      const left = cntShown > 1 ? `calc((100% - 100px) * ${i} / ${cntShown - 1})` : '0px';
+      return `<div class="${o ? '' : 'miss'}" style="left:${left};z-index:${i + 1}" title="${esc(nrLabel(x.nr))}${x.title ? ': ' + esc(x.title) : ''}">${placeholder({ title: '', author: '', series: s.name })}${c ? `<img src="${esc(c)}" alt="" loading="lazy" data-fb="1">` : ''}</div>`; }).join('');
+    const done = tot > 1 && own === s.vols.length;
+    return `<div class="sercard${done ? ' done' : ''}" data-series="${esc(s.name)}" tabindex="0" role="button"><div class="strip">${strip}</div>
+      <div class="top"><div><h4>${esc(s.name)}</h4><div class="a">${esc(s.author || ' ')}</div></div><div class="cnt">${own}<small> / ${s.vols.length}</small></div></div>
+      <div class="prog"><i style="width:${rd / tot * 100}%;background:var(--gelesen)"></i><i style="width:${(own - rd) / tot * 100}%;background:var(--lese)"></i></div>
+      <div class="progtxt"><span>${rd} gelesen · ${own - rd} ungelesen</span><span>${done ? '✓ komplett!' : `${s.vols.length - own} fehlen`}</span></div></div>`;
+  }).join('');
+  v.innerHTML = `<div class="addser"><input class="in" id="newSer" placeholder="Reihe eintippen, z. B. „Freedom“, „Gregs Tagebuch“ oder „Harry Potter“"><button class="btn primary" id="newSerGo">Alle Bände suchen</button></div>
+    ${names.length ? `<div class="serlist">${cards}</div>` : '<div class="none">Noch keine Reihen. Gib bei einem Buch eine Reihe ein (z. B. „Freedom“, Band 1) – oder füge oben eine Reihe hinzu.</div>'}`;
+  const go = () => { const n = $('#newSer').value.trim(); if (n) openSeries(n, 'Tipp auf jedes Cover, das du hast. Gelesene Bände kannst du darunter markieren.'); };
+  $('#newSerGo').onclick = go; $('#newSer').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+}
+async function gb(q, start) {
+  try { const r = await fetch('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(q) + '&maxResults=40&printType=books' + (start ? '&startIndex=' + start : '')); return (await r.json()).items || []; } catch (e) { return []; }
+}
+const SKIP = /schuber|sammelband|sammelbox|\bbox\b|hörbuch|hörspiel|sonderausgabe|ausmal|ausschmal|kalender|sticker|paket|\bset\b|bände\s*\d|band\s*\d+\s*[-–+&]\s*\d|doppelband|\bmp3\b|\bcd\b/i;
+function nrFor(text, name) {
+  const t = String(text);
+  const m = t.match(/\bBand\s*(\d{1,3})\b/i) || t.match(new RegExp(escRe(name) + '\\s*[-–:,(]?\\s*(?:Bd\\.?|Teil|Vol\\.?|#|Nr\\.?)?\\s*(\\d{1,3})\\b', 'i')) || t.match(/\b(?:Teil|Bd\.?|Folge)\s*(\d{1,3})\b/i);
+  return m ? String(parseInt(m[1], 10)) : '';
+}
+async function searchSeries(name, author) {
+  searchSeries.err = ''; searchSeries.author = '';
+  try {
+    const r = PHONE ? await Phone.findSeries(name, author || '') : await (await fetch('/api/seriessearch?name=' + encodeURIComponent(name) + '&author=' + encodeURIComponent(author || ''))).json();
+    searchSeries.err = r.error || ''; searchSeries.author = r.author || '';
+    return (r.volumes || []).map(h => ({ nr: String(h.seriesNr), title: h.title, year: h.year, isbn: h.isbn, coverUrl: h.coverUrl, pages: h.pages || 0 }));
+  } catch (e) { searchSeries.err = e.message; return []; }
+}
+async function loadSeries(name, authorHint) {
+  const s = seriesVolumes(name);
+  const st = $('#serStatus'); if (st) st.textContent = 'Suche alle Bände …';
+  const vols = await searchSeries(s.name, authorHint || s.author);
+  if (!vols.length) return 0;
+  const author = searchSeries.author || authorHint || s.author || '';
+  await api('/api/series', { Name: s.name, Author: author, Volumes: vols.map(v => ({ Nr: v.nr, Title: v.title || '', ISBN: v.isbn || '', Year: v.year || '', CoverURL: v.coverUrl || '', Pages: v.pages || 0 })) }).catch(e => toast(e.message));
+  return vols.length;
+}
+async function openSeries(name, intro, authorHint) {
+  drawSeries(name, intro);
+  if (!seriesVolumes(name).loaded) {
+    const n = await loadSeries(name, authorHint);
+    if ($('#serModal')) drawSeries(name, intro, n ? '' : 'Keine Bände gefunden' + (searchSeries.err ? ' (' + searchSeries.err + ')' : '') + '. Prüf den Namen der Reihe – oder trag die Bände unten selbst ein.');
+  }
+}
+function drawSeries(name, intro, status) {
+  const s = seriesVolumes(name), tot = s.vols.length, own = s.vols.filter(owns).length, rd = s.vols.filter(reads).length;
+  const keep = $('#serModal .mbody') ? $('#serModal .mbody').scrollTop : 0;
+  const tiles = s.vols.map(v => {
+    const c = volCover(v), o = owns(v), r = reads(v), cls = r ? 'own read' : o ? 'own' : 'miss';
+    return `<div class="vtile ${cls}"><div class="vc" data-own="${esc(v.nr)}" role="checkbox" aria-checked="${o}" tabindex="0" title="${o ? 'Antippen: doch nicht im Regal' : 'Antippen: hab ich'}">
+        ${placeholder({ title: v.title || nrLabel(v.nr), author: '', series: s.name })}${c ? `<img src="${esc(c)}" alt="" loading="lazy" data-fb="1">` : ''}
+        <span class="tick">✓</span><span class="bandno">${esc(nrLabel(v.nr))}</span></div>
+      <div class="vt2">${esc(v.title || 'Titel unbekannt')}</div>
+      <button class="rd" data-read="${esc(v.nr)}" aria-pressed="${r}">${r ? '✓ Gelesen' : 'Gelesen?'}</button></div>`;
+  }).join('');
+  const html = `<div class="modal" id="serModal" style="width:min(1040px,100%)"><div class="mhead"><h2>${esc(s.name)}<span style="color:var(--muted);font-weight:500;font-size:14px;margin-left:10px">${esc(s.author)}</span></h2><button class="x" data-close aria-label="Schließen">×</button></div>
+   <div class="mbody">
+    ${intro ? `<p style="margin-top:0;color:#ffd7c9">${esc(intro)}</p>` : ''}
+    ${tot ? `<div class="serhead"><div><div class="big">${own}<small>von ${tot} Bänden im Regal</small></div></div><span style="flex:1"></span>
+      <button class="btn small" id="allOwn">Alle hab ich</button><button class="btn small" id="allRead">Alle gelesen</button></div>
+    <div class="prog"><i style="width:${rd / tot * 100}%;background:var(--gelesen)"></i><i style="width:${(own - rd) / tot * 100}%;background:var(--lese)"></i></div>
+    <div class="legend"><span><i style="background:#ffc65c"></i>Hab ich</span><span><i style="background:#4fd1a5"></i>Gelesen</span><span><i style="background:#3a404d"></i>Fehlt – Cover antippen, wenn du es hast</span></div>` : ''}
+    <div class="hint" id="serStatus">${esc(status || (tot ? '' : 'Suche alle Bände …'))}</div>
+    <div class="vgrid">${tiles}</div>
+    <details style="margin-top:22px"><summary class="hint" style="cursor:pointer">Band fehlt oder falsch? Hier selbst eintragen</summary>
+      <div class="sbox" style="margin-top:10px"><input class="in" id="addNr" placeholder="Nr." style="width:80px" inputmode="numeric"><input class="in" id="addTitle" placeholder="Titel (optional)"><button class="btn" id="addVol">Band eintragen</button></div></details>
+   </div>
+   <div class="mfoot"><button class="btn danger" id="serDel" title="Nur die Bandliste löschen – deine Bücher bleiben">Liste entfernen</button><span class="grow"></span><button class="btn" id="serReload">↻ Neu suchen</button><button class="btn primary" data-close>Fertig</button></div></div>`;
+  if ($('#serModal')) $('#serModal').outerHTML = html; else openModal(html);
+  $('#serModal .mbody').scrollTop = keep;
+  const check = (nr, field, on) => api('/api/series/check', { Series: s.name, Nr: nr, Field: field, On: on });
+  $('#serModal').querySelectorAll('[data-own]').forEach(x => {
+    const go = () => { const v = s.vols.find(v => v.nr === x.dataset.own); check(v.nr, 'own', !owns(v)).then(() => drawSeries(name, intro)).catch(e => toast(e.message)); };
+    x.onclick = go; x.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); go(); } };
+  });
+  $('#serModal').querySelectorAll('[data-read]').forEach(x => x.onclick = () => { const v = s.vols.find(v => v.nr === x.dataset.read); check(v.nr, 'read', !reads(v)).then(() => drawSeries(name, intro)).catch(e => toast(e.message)); });
+  const bulk = async (field, pred) => { for (const v of s.vols.filter(pred)) { try { await check(v.nr, field, true); } catch (e) {} } drawSeries(name, intro); };
+  $('#allOwn') && ($('#allOwn').onclick = () => bulk('own', v => !owns(v)));
+  $('#allRead') && ($('#allRead').onclick = () => bulk('read', v => !reads(v)));
+  $('#serReload').onclick = async () => { const n = await loadSeries(name); drawSeries(name, intro, n ? `${n} Bände gefunden.` : 'Nichts gefunden' + (searchSeries.err ? ' (' + searchSeries.err + ')' : '') + '.'); };
+  $('#addVol').onclick = () => {
+    const nr = String(parseInt($('#addNr').value, 10) || ''); if (!nr) { toast('Bitte eine Bandnummer eingeben.'); return; }
+    const sr = (S.series || {})[skey(s.name)] || {};
+    const vols = (sr.volumes || []).filter(v => String(v.nr) !== nr).concat([{ nr, title: $('#addTitle').value.trim() }]);
+    api('/api/series', { Name: s.name, Author: s.author, Volumes: vols.map(v => ({ Nr: String(v.nr), Title: v.title || '', ISBN: v.isbn || '', Year: v.year || '', CoverURL: v.coverUrl || '', Pages: v.pages || 0 })) }).then(() => drawSeries(name, intro, `Band ${nr} eingetragen.`));
+  };
+  const del = $('#serDel');
+  del.onclick = () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Wirklich? Bücher bleiben'; setTimeout(() => { if ($('#serDel')) { del.dataset.sure = ''; del.textContent = 'Liste entfernen'; } }, 3000); return; }
+    api('/api/series/delete', { Name: s.name }).then(() => { closeModal(); toast('Bandliste entfernt.'); }); };
+}
+
+/* ---------- Statistik & Daten ---------- */
+function showStats() {
+  const own = S.books.filter(b => b.status !== 'wunsch'), read = own.filter(b => b.status === 'gelesen');
+  const count = key => { const m = {}; own.forEach(b => { const k = b[key]; if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8); };
+  const bars = l => { const mx = Math.max(1, ...l.map(x => x[1])); return l.length ? `<div class="bars">${l.map(([k, n]) => `<div class="barrow"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="track"><i style="width:${n / mx * 100}%"></i></div><b>${n}</b></div>`).join('')}</div>` : '<p class="hint">Noch keine Angaben.</p>'; };
+  const rated = read.filter(b => b.rating), avg = rated.length ? (rated.reduce((a, b) => a + b.rating, 0) / rated.length).toFixed(1).replace('.', ',') : '–';
+  const years = {}; read.forEach(b => { const y = (b.finished || '').slice(0, 4); if (y) years[y] = (years[y] || 0) + 1; });
+  openModal(`<div class="modal" style="width:min(760px,100%)"><div class="mhead"><h2>📊 Statistik</h2><button class="x" data-close aria-label="Schließen">×</button></div><div class="mbody">
+   <div class="kpis"><div class="kpi"><b>${own.length}</b><span>Bücher im Regal</span></div><div class="kpi"><b>${own.length ? Math.round(read.length / own.length * 100) : 0} %</b><span>davon gelesen</span></div>
+   <div class="kpi"><b>${read.reduce((a, b) => a + (b.pages || 0), 0).toLocaleString('de-DE')}</b><span>Seiten gelesen</span></div><div class="kpi"><b>${avg}</b><span>Ø Sterne</span></div></div>
+   <h3>Gelesen pro Jahr</h3>${bars(Object.entries(years).sort((a, b) => b[0].localeCompare(a[0])))}
+   <h3>Lieblingsautoren</h3>${bars(count('author'))}
+   <h3>Genres</h3>${bars(count('genre'))}
+   <h3>Reihen</h3>${bars(count('series'))}
+  </div></div>`);
+}
+function showMore() {
+  openModal(`<div class="modal" style="width:min(620px,100%)"><div class="mhead"><h2>⚙ Daten &amp; Handy</h2><button class="x" data-close aria-label="Schließen">×</button></div><div class="mbody">
+   <h3 style="margin-top:0">📱 Handy &amp; Abgleich</h3><div id="syncBox"></div>
+   ${PHONE ? `<h3>Deine Daten</h3><p class="hint">Deine Bücher sind auf diesem Handy gespeichert${Sync.token ? ' und werden mit deinem PC abgeglichen' : ''}. Cover kommen direkt aus dem Internet.</p>`
+   : `<h3>Deine Daten</h3>
+   <p>Deine Bücher werden in <b>Buecherregal-Daten.json</b> neben dem Programm gespeichert, die Cover im Ordner <b>Buecherregal-Cover</b>. Jeden Tag wird automatisch eine Sicherung angelegt.</p>
+   <p>Zum Umziehen auf einen anderen PC einfach den ganzen Ordner kopieren.</p>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="/export.csv">Als Excel-Liste speichern (CSV)</a><button class="btn" id="openFolder">Ordner öffnen</button></div>`}
+  </div></div>`);
+  if (!PHONE) $('#openFolder').onclick = () => fetch('/api/folder', { method: 'POST' });
+  renderSyncBox();
+}
+const TOKEN_URL = 'https://github.com/settings/tokens/new?description=Mein%20B%C3%BCcherregal&scopes=gist,public_repo';
+let pagesLookup = false;
+function tokenFromText(t) { t = String(t || '').trim(); const i = t.indexOf('#connect='); return i >= 0 ? decodeURIComponent(t.slice(i + 9)) : t; }
+function renderSyncBox() {
+  const box = $('#syncBox'); if (!box) return;
+  const tokenForm = `<div class="sbox" style="margin-top:10px"><input class="in" id="tokIn" type="password" autocomplete="off" placeholder="${PHONE ? 'Link aus dem QR-Code oder Token einfügen' : 'GitHub-Token (beginnt mit ghp_)'}"><button class="btn primary" id="tokSave">Verbinden</button></div>`;
+  if (!Sync.token) {
+    box.innerHTML = PHONE
+      ? `<p>So verbindest du dein Handy mit dem PC – ohne Abtippen: Öffne am PC <b>Bücherregal → ⚙</b> und scanne den QR-Code mit der Kamera.</p>${tokenForm}`
+      : `<p>Damit du deine Bücher auch auf dem Handy hast, braucht das Bücherregal Zugang zu deinem GitHub-Konto (wie die Watchlist).</p>
+         <p class="hint">Normalerweise wird der Zugang der Watchlist automatisch übernommen. Falls nicht: <a class="lnk" href="${TOKEN_URL}" target="_blank" rel="noopener">Token erstellen</a> (Haken bei <b>gist</b> und <b>public_repo</b>) und hier einfügen.</p>${tokenForm}`;
+  } else {
+    box.innerHTML = `<div id="syncState"></div>
+      ${!PHONE && Sync.fromWatchlist ? '<div class="hint">Zugang automatisch von deiner Watchlist übernommen.</div>' : ''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="syncNow">↻ Jetzt abgleichen</button>${PHONE ? '' : `<button class="btn primary" id="btnDeploy">${Sync.pc.pagesUrl ? '📱 Handy-App aktualisieren' : '📱 Handy-App einrichten'}</button>`}</div>
+      <div id="deployOut"></div>
+      <details style="margin-top:14px"><summary class="hint" style="cursor:pointer">Anderen Zugang verwenden</summary>${tokenForm}</details>`;
+    $('#syncNow').onclick = () => Sync.run();
+    if (!PHONE) {
+      $('#btnDeploy').onclick = async () => {
+        const b = $('#btnDeploy'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Richte ein …';
+        try { const r = await (await fetch('/api/deploy', { method: 'POST' })).json(); if (r.error) throw new Error(r.error); Sync.pc.pagesUrl = r.url; Sync.pc.deployedVersion = APP_VERSION; showQR(true); }
+        catch (e) { $('#deployOut').innerHTML = `<p class="syncerr">${esc(e.message)}</p>`; }
+        b.disabled = false; b.textContent = '📱 Handy-App aktualisieren';
+      };
+      if (Sync.pc.pagesUrl) showQR();
+      else if (!pagesLookup) {
+        pagesLookup = true;
+        $('#deployOut').innerHTML = '<p class="hint"><span class="spin"></span> Suche deine Handy-App …</p>';
+        fetch('/api/pages-find', { method: 'POST' }).then(r => r.json()).then(r => {
+          if (r.error) throw new Error(r.error);
+          if (r.url) { Sync.pc.pagesUrl = r.url; renderSyncBox(); }
+          else if ($('#deployOut')) $('#deployOut').innerHTML = '<p class="hint">Es gibt noch keine Handy-App. Tipp einmal auf <b>📱 Handy-App einrichten</b> – danach erscheint hier ein QR-Code für dein Handy.</p>';
+        }).catch(e => { pagesLookup = false; if ($('#deployOut')) $('#deployOut').innerHTML = `<p class="syncerr">${esc(e.message)}</p>`; });
+      }
+    }
+  }
+  $('#tokSave').onclick = async () => {
+    const t = tokenFromText($('#tokIn').value); if (!t) { toast('Bitte erst den Link oder Token einfügen.'); return; }
+    await Sync.setToken(t);
+    toast(Sync.error ? 'Verbindung fehlgeschlagen: ' + Sync.error : '✓ Verbunden'); renderSyncBox();
+  };
+  Sync.status();
+}
+function showQR(fresh) {
+  const out = $('#deployOut'); if (!out) return;
+  const link = Sync.pc.pagesUrl + '#connect=' + encodeURIComponent(Sync.token);
+  out.innerHTML = `<div class="qrbox"><img src="/api/qr?text=${encodeURIComponent(link)}" alt="QR-Code">
+    <div><b>Mit dem Handy scannen</b> (Kamera-App oder Google Lens).<br>
+      <span class="hint">Die Bücherregal-App öffnet sich und ist sofort mit deinem PC verbunden. Danach in Chrome über ⋮ → <b>„Zum Startbildschirm hinzufügen“</b> als App ablegen.</span>
+      ${fresh ? '<div class="hint" style="margin-top:6px">⏳ Beim allerersten Einrichten braucht GitHub 1–2 Minuten, bis die Seite erreichbar ist.</div>' : ''}
+      <div class="hint" style="margin-top:6px">Adresse: ${esc(Sync.pc.pagesUrl)}</div>
+      <div class="hint" style="margin-top:6px">🔒 Der QR-Code enthält deinen Zugang – nicht weitergeben.</div></div></div>`;
+}
+
+/* ---------- Handy: Daten im Speicher des Handys (macht dasselbe wie die /api-Routen in main.go) ---------- */
+const Local = (() => {
+  const KEY = 'buecherregal-daten';
+  let D;
+  const today = () => new Date().toLocaleDateString('sv'); // JJJJ-MM-TT
+  const clip = (s, n) => [...String(s ?? '').trim()].slice(0, n).join('');
+  const cleanISBN = s => String(s || '').toUpperCase().replace(/[^0-9X]/g, '');
+  const newId = () => 'b' + Date.now() + String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+  const STS = new Set(['ungelesen', 'lese', 'gelesen', 'wunsch']);
+  const okCov = u => !u || u.startsWith('https://') || u.startsWith('/isbncover/');
+  const find = id => D.books.find(b => b.id === id);
+  const inSeries = (s, nr) => D.books.find(b => skey(b.series) === skey(s) && String(b.seriesNr).trim() === String(nr).trim());
+  function load() {
+    try { D = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { D = {}; }
+    D.books = D.books || []; D.series = D.series || {}; D.deleted = D.deleted || {}; D.version = D.version || 0;
+  }
+  function save() {
+    D.version++;
+    try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { throw new Error('Der Speicher des Handys ist voll.'); }
+  }
+  const state = () => JSON.parse(JSON.stringify({ books: D.books, series: D.series, deleted: D.deleted, version: D.version, today: today() }));
+  const H = {
+    '/api/book': i => {
+      if (!clip(i.Title, 250)) return 'Bitte einen Titel eingeben.';
+      const st = STS.has(i.Status) ? i.Status : 'ungelesen';
+      let b = find(i.ID);
+      if (!b) { b = { id: newId(), added: today(), status: 'ungelesen', coverUrl: '', hasCover: false }; D.books.push(b); }
+      let fin = clip(i.Finished, 10);
+      if (st === 'gelesen' && b.status !== 'gelesen' && !fin) fin = today();
+      const pages = +i.Pages >= 0 && +i.Pages <= 20000 ? Math.floor(+i.Pages) : 0, rating = +i.Rating >= 0 && +i.Rating <= 5 ? Math.floor(+i.Rating) : 0;
+      Object.assign(b, { title: clip(i.Title, 250), author: clip(i.Author, 150), isbn: cleanISBN(i.ISBN), year: clip(i.Year, 10), pages, publisher: clip(i.Publisher, 100),
+        genre: clip(i.Genre, 60), series: clip(i.Series, 100), seriesNr: clip(i.SeriesNr, 10), status: st, rating, note: clip(i.Note, 2000), description: clip(i.Description, 4000),
+        lentTo: clip(i.LentTo, 80), lentDate: clip(i.LentDate, 10), finished: fin, fav: !!i.Fav, hasCover: false, mod: Date.now() });
+      if (okCov(i.CoverURL)) b.coverUrl = clip(i.CoverURL, 600);
+    },
+    '/api/book/delete': i => {
+      const k = D.books.findIndex(b => b.id === i.ID);
+      if (k < 0) return 'Buch nicht gefunden.';
+      D.books.splice(k, 1); D.deleted[i.ID] = Date.now();
+    },
+    '/api/book/quick': i => {
+      const b = find(i.ID); if (!b) return 'Buch nicht gefunden.';
+      if (i.Field === 'status') { if (!STS.has(i.Value)) return 'Unbekannter Status.'; if (i.Value === 'gelesen' && b.status !== 'gelesen') b.finished = today(); b.status = i.Value; }
+      else if (i.Field === 'rating') { if (!(i.Num >= 0 && i.Num <= 5)) return 'Ungültig.'; b.rating = i.Num; }
+      else if (i.Field === 'fav') b.fav = !b.fav;
+      else if (i.Field === 'return') { b.lentTo = ''; b.lentDate = ''; }
+      else return 'Unbekannt.';
+      b.mod = Date.now();
+    },
+    '/api/series': i => {
+      const name = clip(i.Name, 100); if (!name) return 'Bitte einen Namen für die Reihe eingeben.';
+      const vols = [], seen = new Set();
+      for (const v of i.Volumes || []) {
+        const nr = clip(v.Nr, 10); if (!nr || seen.has(nr) || vols.length >= 300) continue; seen.add(nr);
+        vols.push({ nr, title: clip(v.Title, 250), isbn: cleanISBN(v.ISBN), year: clip(v.Year, 10), coverUrl: okCov(v.CoverURL) && v.CoverURL ? clip(v.CoverURL, 600) : '', pages: +v.Pages || 0 });
+      }
+      D.series[skey(name)] = { name, author: clip(i.Author, 150), volumes: vols, updated: today(), mod: Date.now() };
+      for (const v of vols) if (v.isbn) for (const b of D.books) if (b.isbn === v.isbn && !String(b.series || '').trim()) {
+        b.series = name; b.seriesNr = v.nr; b.mod = Date.now();
+        if (v.title && (skey(b.title) === skey(name) || !b.title)) b.title = v.title;
+      }
+    },
+    '/api/series/delete': i => { delete D.series[skey(i.Name)]; D.deleted['s:' + skey(i.Name)] = Date.now(); },
+    '/api/series/check': i => {
+      const sr = D.series[skey(i.Series)];
+      let b = inSeries(i.Series, i.Nr);
+      if (!b) {
+        if (!i.On) return;
+        const v = (sr && sr.volumes || []).find(x => x.nr === i.Nr) || {};
+        let name = sr ? sr.name : i.Series, author = sr ? sr.author : '', genre = '';
+        for (const o of D.books) if (skey(o.series) === skey(i.Series)) { name = o.series; author = author || o.author; genre = genre || o.genre; }
+        b = { id: newId(), title: v.title || name + ' – Band ' + i.Nr, author, isbn: v.isbn || '', year: v.year || '', pages: v.pages || 0, publisher: '', genre, series: name, seriesNr: i.Nr,
+          status: 'ungelesen', rating: 0, note: '', description: '', lentTo: '', lentDate: '', finished: '', added: today(), coverUrl: v.coverUrl || '', hasCover: false, fav: false };
+        D.books.push(b);
+      }
+      if (i.Field === 'own') { if (i.On) { if (b.status === 'wunsch') b.status = 'ungelesen'; } else b.status = 'wunsch'; }
+      else if (i.Field === 'read') { if (i.On) { if (b.status !== 'gelesen') b.finished = today(); b.status = 'gelesen'; } else if (b.status === 'gelesen') { b.status = 'ungelesen'; b.finished = ''; } }
+      else return 'Unbekannt.';
+      b.mod = Date.now();
+    },
+  };
+  function call(p, body) {
+    load();
+    if (body) {
+      const h = H[p]; if (!h) throw new Error('Das geht nur am PC.');
+      const msg = h(body); if (msg) throw new Error(msg);
+      save();
+    }
+    return state();
+  }
+  function replace(st) { load(); D.books = st.books; D.series = st.series; D.deleted = st.deleted; save(); return state(); }
+  return { call, replace, get: () => { load(); return state(); } };
+})();
+
+/* ---------- Handy: Buch- und Reihensuche direkt bei der Nationalbibliothek (wie dnb.go) ---------- */
+const Phone = (() => {
+  const DNB = 'https://services.dnb.de/sru/dnb';
+  const reSkip = /schuber|sammelband|sammelbox|\bbox\b|hörbuch|hörspiel|sonderausgabe|ausmal|ausschmal|kalender|sticker|\bset\b|bände\s*\d|doppelband|\bmp3\b|\bcd\b|\bdvd\b|audio/i;
+  const reBand = /\b(?:band|bd\.?|teil|folge|nr\.?|vol\.?)\s*(\d{1,3})\b/i;
+  const trimS = s => String(s || '').replace(/^[ :;,/=.\-–]+|[ :;,/=.\-–]+$/g, '');
+  const nonFiling = s => String(s || '').replace(/[\u0098\u009c¬]|<<|>>/g, '');
+  const cleanISBN = s => String(s || '').toUpperCase().replace(/[^0-9X]/g, '');
+  const person = s => { s = String(s).trim().replace(/,+$/, ''); const i = s.indexOf(', '); return i > 0 && !s.slice(i + 2).includes(' ') ? s.slice(i + 2) + ' ' + s.slice(0, i) : s; };
+  function cleanSeries(s) {
+    s = trimS(s).replace(/^(ein|eine)\s+(roman|comic|abenteuer|buch)\s+aus\s+der\s+welt\s+von\s+/i, '').replace(/\s+von\s+[^,;]+$/i, '');
+    s = trimS(s);
+    if ([...s].length > 3 && s === s.toUpperCase()) s = s[0] + s.slice(1).toLowerCase();
+    return s;
+  }
+  const normT = s => [...String(s).toLowerCase().replace(/ß/g, 'ss')].filter(c => /[a-z0-9]/.test(c) || c.charCodeAt(0) > 127).join('');
+  const capFirst = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+  const lastName = a => { const f = String(a || '').split(',')[0].split('(')[0].trim().split(/\s+/).filter(Boolean); return f.length ? f[f.length - 1] : ''; };
+  const yearCmp = (a, b) => (a || '') < (b || '') ? -1 : (a || '') > (b || '') ? 1 : 0;
+
+  async function page(q, max, start) {
+    const u = `${DNB}?version=1.1&operation=searchRetrieve&recordSchema=MARC21-xml&maximumRecords=${max}&startRecord=${start}&query=${encodeURIComponent(q)}`;
+    let r;
+    try { r = await fetch(u); } catch (e) { throw new Error('Nationalbibliothek nicht erreichbar – Internet prüfen'); }
+    if (!r.ok) throw new Error('Nationalbibliothek: Fehler ' + r.status);
+    const xml = new DOMParser().parseFromString(await r.text(), 'application/xml');
+    const total = parseInt((xml.getElementsByTagNameNS('*', 'numberOfRecords')[0] || {}).textContent, 10) || 0;
+    const hits = [];
+    for (const rec of xml.getElementsByTagNameNS('*', 'record')) {
+      if (!String(rec.namespaceURI || '').includes('MARC21')) continue;
+      const fields = [...rec.getElementsByTagNameNS('*', 'datafield')];
+      const sub = (tag, code) => { const out = []; for (const f of fields) if (f.getAttribute('tag') === tag) for (const s of f.getElementsByTagNameNS('*', 'subfield')) if (s.getAttribute('code') === code) out.push(nonFiling(s.textContent).trim()); return out; };
+      const one = (tag, code) => sub(tag, code)[0] || '';
+      const h = { title: trimS(one('245', 'a')), author: '', isbn: '', year: '', pages: 0, publisher: '', series: '', seriesNr: '', coverUrl: '', description: '', genre: '' };
+      const subt = trimS(one('245', 'b')), parts = sub('245', 'n');
+      if (parts.length && one('245', 'p')) { h.series = h.title; h.seriesNr = (parts[0].match(/\d{1,3}/) || [''])[0]; h.title = trimS(one('245', 'p')); }
+      if (!h.title) continue;
+      for (const a of [...sub('100', 'a'), ...sub('700', 'a')]) if (!h.author) h.author = person(a);
+      if (!h.author) h.author = trimS(one('245', 'c'));
+      for (const i of sub('020', 'a')) { const c = cleanISBN(i); if (c.length === 13 || (c.length === 10 && !h.isbn)) { h.isbn = c; if (c.length === 13) break; } }
+      if (!h.isbn) for (const i of sub('020', '9')) { const c = cleanISBN(i); if (c.length === 13) { h.isbn = c; break; } }
+      h.year = ([...sub('264', 'c'), ...sub('260', 'c')][0] || '').match(/\d{4}/)?.[0] || '';
+      h.publisher = trimS([...sub('264', 'b'), ...sub('260', 'b')][0] || '');
+      const pm = one('300', 'a').match(/(\d{2,5})\s*S/); if (pm) h.pages = +pm[1];
+      const phys = (one('300', 'a') + ' ' + one('337', 'a') + ' ' + one('338', 'a')).toLowerCase();
+      if (reSkip.test(h.title + ' ' + subt + ' ' + phys)) continue;
+      h.online = phys.includes('online'); h.sub = subt;
+      h.special = sub('250', 'a').join(' ').toLowerCase().includes('sonderausgabe');
+      if (!h.series) for (const tag of ['490', '830', '800']) {
+        const a = tag === '800' ? one(tag, 't') : one(tag, 'a');
+        if (a) { h.series = trimS(a); h.seriesNr = (one(tag, 'v').match(/\d{1,3}/) || [''])[0]; break; }
+      }
+      if (!h.seriesNr) { const m = subt.match(reBand); if (m) { h.seriesNr = m[1]; if (!h.series) h.series = trimS(subt.replace(new RegExp(reBand.source, 'gi'), '')); } }
+      h.series = cleanSeries(h.series);
+      if (h.isbn) h.coverUrl = '/isbncover/' + h.isbn;
+      hits.push(h);
+    }
+    return { hits, total };
+  }
+  async function all(q, limit) {
+    const f = await page(q, 100, 1);
+    if (f.total <= 100) return f.hits;
+    const starts = []; for (let s = 101; s <= Math.min(f.total, limit); s += 100) starts.push(s);
+    const more = await Promise.all(starts.map(s => page(q, 100, s).then(r => r.hits).catch(() => [])));
+    return f.hits.concat(...more);
+  }
+  async function search(q) {
+    const isbn = cleanISBN(q), isIsbn = (isbn.length === 10 || isbn.length === 13) && q.trim().length <= 17;
+    let hits;
+    try { hits = (await page(isIsbn ? 'num=' + isbn : 'woe=' + q, isIsbn ? 10 : 40, 1)).hits; } catch (e) { return { hits: [], error: e.message }; }
+    // E-Books nur zeigen, wenn es keine gedruckte Ausgabe mit gleichem Titel gibt
+    const printT = new Set(hits.filter(h => !h.online).map(h => normT(h.title)));
+    hits = hits.filter(h => !h.online || !printT.has(normT(h.title)));
+    const seen = new Set(), out = [];
+    for (const h of hits) { const k = h.isbn || (h.title + '|' + h.author).toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(h); }
+    return { hits: out.slice(0, 40) };
+  }
+  async function runQueries(qs) {
+    let res = [], err = null;
+    // erst warten, dann anhängen (sonst überschreiben sich die gleichzeitig laufenden Abfragen gegenseitig)
+    await Promise.all(qs.map(async q => { try { const h = q.includes('per=') ? await all(q, 600) : (await page(q, 60, 1)).hits; res.push(...h); } catch (e) { err = e; } }));
+    return { all: res, err };
+  }
+  const seriesMatch = (h, key) => { const sk = String(h.series || '').trim().toLowerCase(); return !!sk && !!h.seriesNr && (sk === key || sk.startsWith(key + ' ') || sk.endsWith(' ' + key) || sk.startsWith(key + ':')); };
+  // alle Bände einer Reihe (Ablauf wie findSeries in dnb.go)
+  async function findSeries(name, author) {
+    const cname = cleanSeries(name), key = cname.toLowerCase(), ln0 = lastName(author);
+    const qs = ['tit=' + name, 'woe=' + name]; if (ln0) qs.push('per=' + ln0, 'tit=' + name + ' and per=' + ln0);
+    let { all: recs, err } = await runQueries(qs);
+    const match = [], authors = {};
+    for (const h of recs) if (seriesMatch(h, key)) { match.push(h); const l = lastName(h.author); if (l) authors[l] = (authors[l] || 0) + 1; }
+    let best = '', bestN = 0; for (const [a, n] of Object.entries(authors)) if (n > bestN) { best = a; bestN = n; }
+    const sameAuthor = a => lastName(a).toLowerCase() === best.toLowerCase();
+    if (best && best.toLowerCase() !== ln0.toLowerCase()) {
+      const more = (await runQueries(['per=' + best, 'tit=' + name + ' and per=' + best])).all;
+      recs = recs.concat(more); for (const h of more) if (seriesMatch(h, key)) match.push(h);
+    }
+    const prefix = new RegExp('^(?:[\\p{L}\\s]*\\b)?' + escRe(cname) + '\\s*[-–:]\\s*(.+)$', 'iu');
+    const cands = [], seenC = new Set(), comics = new Map(), comicOrder = [];
+    for (const h of recs) {
+      const sl = String(h.sub || '').toLowerCase();
+      if (!(sl.includes('comic') && sl.includes(key))) continue;
+      const k = normT(h.title); seenC.add(k);
+      let c = comics.get(k); if (!c) { c = { title: h.title, isbn: '', printISBN: '', year: '' }; comics.set(k, c); comicOrder.push(k); }
+      if (!c.isbn) c.isbn = h.isbn; if (!h.online && !c.printISBN) c.printISBN = h.isbn;
+      if (h.year && (!c.year || h.year < c.year)) c.year = h.year;
+    }
+    for (const h of recs) {
+      if (h.seriesNr || h.online || h.special) continue;
+      if (best && !sameAuthor(h.author)) continue;
+      const m = h.title.match(prefix);
+      if (m) { const c = comics.get(normT(m[1])); if (c) { if (!c.printISBN) c.printISBN = h.isbn; continue; } }
+      if (m && !seenC.has(normT(m[1]))) { seenC.add(normT(m[1])); cands.push({ title: capFirst(m[1].trim()), isbn: h.isbn, year: h.year, pages: h.pages }); }
+    }
+    const byNr = {}; let fullAuthor = '';
+    for (const h of match) {
+      const n = parseInt(h.seriesNr, 10); if (!(n >= 1 && n <= 300)) continue;
+      if (best && h.author && !sameAuthor(h.author)) continue; // andere Reihe mit gleichem Namen
+      if (!fullAuthor && h.author) fullAuthor = h.author;
+      const g = byNr[n] = byNr[n] || { title: '', isbn: '', printISBN: '', year: '', pages: 0 };
+      const m = h.title.match(prefix), t = m ? capFirst(m[1].trim()) : h.title;
+      if (!g.title) g.title = t; if (!g.isbn) g.isbn = h.isbn;
+      if (!h.online && !h.special && h.isbn && !g.printISBN) { g.printISBN = h.isbn; if (h.pages > 0) g.pages = h.pages; }
+      if (!g.pages) g.pages = h.pages;
+      if (h.year && !h.special && (!g.year || h.year < g.year)) g.year = h.year;
+    }
+    const rest = [];
+    for (const c of cands) {
+      let hit = false;
+      for (const g of Object.values(byNr)) if (normT(g.title) === normT(c.title)) { if (!g.printISBN) g.printISBN = c.isbn; if (c.year && (!g.year || c.year < g.year)) g.year = c.year; hit = true; }
+      if (!hit) rest.push(c);
+    }
+    const maxNr = Math.max(0, ...Object.keys(byNr).map(Number));
+    rest.sort((a, b) => yearCmp(a.year, b.year));
+    for (let n = 1; n <= maxNr && rest.length; n++) {
+      if (byNr[n]) continue;
+      const c = rest[0]; let prevY = '', nextY = '';
+      for (let k = n - 1; k >= 1 && !prevY; k--) if (byNr[k]) prevY = byNr[k].year;
+      for (let k = n + 1; k <= maxNr && !nextY; k++) if (byNr[k]) nextY = byNr[k].year;
+      if ((prevY && c.year && c.year < prevY) || (nextY && c.year && c.year > nextY)) continue;
+      byNr[n] = { title: c.title, printISBN: c.isbn, isbn: '', year: c.year, pages: c.pages }; rest.shift();
+    }
+    const ids = (a, b) => [...new Set([a, b].filter(Boolean))];
+    const out = Object.entries(byNr).sort((a, b) => a[0] - b[0]).map(([nr, g]) => {
+      const l = ids(g.printISBN, g.isbn);
+      return { title: g.title, isbn: g.printISBN || g.isbn, year: g.year, pages: g.pages, seriesNr: nr, series: cname, author: fullAuthor, coverUrl: l.length ? '/isbncover/' + l.join(',') : '' };
+    });
+    comicOrder.sort((a, b) => yearCmp(comics.get(a).year, comics.get(b).year)).forEach((k, i) => {
+      const c = comics.get(k), l = ids(c.printISBN, c.isbn);
+      out.push({ title: c.title, isbn: c.printISBN || c.isbn, year: c.year, pages: 0, seriesNr: 'C' + (i + 1), series: cname, author: fullAuthor, coverUrl: l.length ? '/isbncover/' + l.join(',') : '' });
+    });
+    return { volumes: out, author: fullAuthor || author, error: !out.length && err ? err.message : '' };
+  }
+  return { search, findSeries, _page: page };
+})();
+
+/* ---------- Abgleich PC ↔ Handy über ein privates GitHub-Gist (wie bei der Watchlist) ---------- */
+const Sync = (() => {
+  const GH = window.REGAL_GH_BASE || 'https://api.github.com', FILE = 'buecherregal-sync.json', DESC = 'Mein Bücherregal – Abgleich (bitte nicht löschen)';
+  const LKEY = 'buecherregal-sync-local', WKEY = 'watchlist-sync-local';
+  let token = '', gistId = '', fromWatchlist = false, busy = false, again = false, retries = 0, timer = null, muts = 0, lastSync = 0, lastErr = '';
+  const pc = {}; // Einstellungen vom PC-Programm (pagesUrl, deployedVersion)
+  async function pcSettings(body) {
+    const r = await fetch('/api/sync/settings', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+    const s = await r.json(); Object.assign(pc, s);
+    token = s.token || ''; gistId = s.gistId || ''; fromWatchlist = !!s.fromWatchlist;
+  }
+  async function loadLocal() {
+    if (!PHONE) { await pcSettings(); return; }
+    try { const o = JSON.parse(localStorage.getItem(LKEY) || '{}'); token = o.token || ''; gistId = o.gistId || ''; } catch (e) {}
+    // Handy-App der Watchlist liegt auf derselben Adresse → deren Zugang mitbenutzen
+    if (!token) try { const w = JSON.parse(localStorage.getItem(WKEY) || '{}'); if (w.token) { token = w.token; fromWatchlist = true; await saveLocal(); } } catch (e) {}
+  }
+  async function saveLocal() {
+    if (!PHONE) await pcSettings({ token, gistId });
+    else try { localStorage.setItem(LKEY, JSON.stringify({ token, gistId })); } catch (e) {}
+  }
+  async function gh(method, path, body) {
+    let r;
+    try {
+      r = await fetch(GH + path, { method, cache: 'no-store', headers: Object.assign({ Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    } catch (e) { throw new Error('GitHub nicht erreichbar – Internet prüfen'); }
+    if (r.status === 401) throw new Error('GitHub-Zugang ungültig oder abgelaufen');
+    if (r.status === 404) return null;
+    if (r.status === 403) throw new Error('GitHub verweigert den Zugriff – hat der Token das Recht „gist“?');
+    if (!r.ok) throw new Error('GitHub-Fehler ' + r.status);
+    return r.json();
+  }
+  async function findGist() {
+    if (gistId) { const g = await gh('GET', '/gists/' + gistId); if (g && g.files && g.files[FILE]) return g; gistId = ''; }
+    for (let p = 1; p <= 10; p++) {
+      const list = await gh('GET', `/gists?per_page=100&page=${p}`);
+      if (!list || !list.length) break;
+      const hit = list.find(x => x.files && x.files[FILE]);
+      if (hit) { gistId = hit.id; await saveLocal(); return gh('GET', '/gists/' + hit.id); }
+      if (list.length < 100) break;
+    }
+    return null;
+  }
+  async function readRemote(g) {
+    const f = g.files[FILE]; let txt = f.content;
+    if (f.truncated) txt = await (await fetch(f.raw_url)).text();
+    try { return JSON.parse(txt || '{}'); } catch (e) { return {}; }
+  }
+  // Zwei Stände zusammenführen: pro Buch/Reihe gewinnt die neuere Änderung, Löschungen werden übernommen.
+  function merge(a, b) {
+    const deleted = Object.assign({}, a.deleted || {});
+    for (const [k, v] of Object.entries(b.deleted || {})) deleted[k] = Math.max(deleted[k] || 0, v);
+    const inA = new Set((a.books || []).map(x => x.id)), inB = new Set((b.books || []).map(x => x.id));
+    const byId = new Map();
+    for (const x of [...(a.books || []), ...(b.books || [])]) { const ex = byId.get(x.id); if (!ex || (x.mod || 0) > (ex.mod || 0)) byId.set(x.id, x); }
+    let books = [...byId.values()].filter(x => !(deleted[x.id] && deleted[x.id] >= (x.mod || 0)));
+    // Derselbe Band auf PC und Handy getrennt abgehakt → nur den zuletzt geänderten behalten
+    books.sort((x, y) => (y.mod || 0) - (x.mod || 0));
+    const seen = new Map(), both = id => inA.has(id) && inB.has(id);
+    books = books.filter(x => {
+      if (!x.series || !String(x.seriesNr || '').trim()) return true;
+      const k = skey(x.series) + '#' + String(x.seriesNr).trim(), kept = seen.get(k);
+      if (kept && !both(x.id) && !both(kept)) { deleted[x.id] = Math.max(deleted[x.id] || 0, x.mod || 0); return false; }
+      if (!kept) seen.set(k, x.id);
+      return true;
+    });
+    const series = {};
+    for (const src of [a.series || {}, b.series || {}]) for (const s of Object.values(src)) {
+      if (!s || !s.name) continue;
+      const k = skey(s.name), ex = series[k];
+      if (!ex || (s.mod || 0) > (ex.mod || 0)) series[k] = s;
+    }
+    for (const k of Object.keys(series)) if (deleted['s:' + k] && deleted['s:' + k] >= (series[k].mod || 0)) delete series[k];
+    const cutoff = Date.now() - 90 * 864e5;
+    for (const k of Object.keys(deleted)) if (deleted[k] < cutoff) delete deleted[k];
+    return { books, series, deleted };
+  }
+  const stable = v => Array.isArray(v) ? '[' + v.map(stable).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}' : JSON.stringify(v ?? null);
+  const strip = b => { const c = Object.assign({}, b); delete c.hasCover; return c; }; // „Cover ist gespeichert“ gilt nur für den PC
+  const canon = x => stable([(x.books || []).map(strip).sort((p, q) => p.id < q.id ? -1 : 1), x.series || {}, x.deleted || {}]);
+
+  async function run() {
+    if (!token) { status(); return; }
+    if (busy) { again = true; return; }
+    busy = true; status();
+    try {
+      const m0 = muts;
+      const g = await findGist();
+      const local = PHONE ? Local.get() : await (await fetch('/api/state', { cache: 'no-store' })).json();
+      const remote = g ? await readRemote(g) : { books: [], series: {}, deleted: {} };
+      const merged = merge(local, remote), mc = canon(merged);
+      if (mc !== canon(local)) {
+        if (muts !== m0) { again = true; throw null; } // währenddessen geändert → gleich nochmal
+        if (PHONE) setState(Local.replace(merged));
+        else {
+          const r = await fetch('/api/sync/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ base: local.version }, merged)) });
+          const j = await r.json().catch(() => ({}));
+          if (r.status === 409) { again = true; throw null; }
+          if (!r.ok || j.error) throw new Error(j.error || 'Programm antwortet nicht');
+          setState(j);
+        }
+      }
+      if (!g || mc !== canon(remote)) {
+        const content = JSON.stringify(Object.assign({ app: 'buecherregal', format: 1, savedAt: new Date().toISOString() }, merged, { books: merged.books.map(strip) }));
+        if (g) await gh('PATCH', '/gists/' + g.id, { files: { [FILE]: { content } } });
+        else {
+          const ng = await gh('POST', '/gists', { description: DESC, public: false, files: { [FILE]: { content } } });
+          if (!ng) throw new Error('Abgleich-Datei konnte nicht angelegt werden');
+          gistId = ng.id; await saveLocal();
+        }
+      }
+      lastSync = Date.now(); lastErr = ''; retries = 0;
+    } catch (e) { if (e) lastErr = e.message; }
+    busy = false; status();
+    if (again && retries++ < 5) { again = false; setTimeout(run, 600); } else again = false;
+  }
+  function changed() { muts++; if (!token) return; clearTimeout(timer); timer = setTimeout(run, 1500); }
+  function status() {
+    const t = d => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    const b = $('#bSync');
+    if (b) {
+      b.hidden = !token;
+      b.innerHTML = busy ? '<span class="spin"></span>' : lastErr ? '⚠' : '☁';
+      b.title = busy ? 'Gleiche ab …' : lastErr ? 'Abgleich fehlgeschlagen: ' + lastErr : lastSync ? 'Abgeglichen um ' + t(lastSync) : 'Abgleich PC ↔ Handy';
+      b.classList.toggle('warn', !!lastErr && !busy);
+    }
+    const s = $('#syncState');
+    if (s) s.innerHTML = busy ? '<span class="spin"></span> Gleiche ab …' : lastErr ? `<span class="syncerr">⚠ ${esc(lastErr)}</span>` : lastSync ? `<span class="syncok">✓ Abgeglichen um ${t(lastSync)}</span>` : '<span class="hint">Verbunden.</span>';
+  }
+  async function setToken(t) {
+    t = String(t || '').trim(); if (t === token) { await run(); return; }
+    token = t; gistId = ''; fromWatchlist = false; lastErr = ''; lastSync = 0; await saveLocal(); status();
+    if (token) await run();
+  }
+  return { loadLocal, run, changed, status, setToken, merge, pc, get token() { return token; }, get error() { return lastErr; }, get fromWatchlist() { return fromWatchlist; } };
+})();
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-close]') || t.id === 'ov') { closeModal(); return; }
+  const tb = t.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); return; }
+  if (t.closest('#heroAdd')) { openEditor(); return; }
+  const sc = t.closest('[data-series]'); if (sc) { openSeries(sc.dataset.series); return; }
+  const c = t.closest('#view [data-id]'); if (c) showDetail(c.dataset.id);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#modal').innerHTML) { closeModal(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  if (e.key === 'Enter' && e.target.matches('#view [data-id]')) showDetail(e.target.dataset.id);
+});
+$('#q').addEventListener('input', render);
+$('#fGenre').addEventListener('change', render);
+$('#fSort').addEventListener('change', () => { try { localStorage.setItem('regalSort', $('#fSort').value); } catch (e) {} render(); });
+try { const so = localStorage.getItem('regalSort'); if (so) $('#fSort').value = so; } catch (e) {}
+$('#bAdd').onclick = () => openEditor();
+$('#bStats').onclick = showStats;
+$('#bMore').onclick = showMore;
+$('#bSync').onclick = showMore;
+const setView = v => { view = v; try { localStorage.setItem('regalView', v); } catch (e) {} render(); };
+$('#vGrid').onclick = () => setView('grid');
+$('#vShelf').onclick = () => setView('shelf');
+$('#vSeries').onclick = () => setView('series');
+let lastW = 0;
+new ResizeObserver(() => { const w = $('#view').clientWidth; if (view === 'shelf' && Math.abs(w - lastW) > 30) { lastW = w; render(); } }).observe($('#view'));
+
+/* ---------- Start ---------- */
+if (/[?&]test\b/.test(location.search)) window.__regal = { Local, Phone, Sync, api, state: () => S }; // nur für automatische Tests
+if (PHONE) {
+  $('#bMore').title = 'Daten & Abgleich';
+  setState(Local.get());
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Verbindungslink aus dem QR-Code (#connect=…) übernehmen – beim Start und wenn die App schon offen ist
+  const connectFromHash = async () => {
+    if (!location.hash.startsWith('#connect=')) return false;
+    const t = tokenFromText(location.hash);
+    history.replaceState(null, '', location.pathname + location.search);
+    await Sync.setToken(t);
+    toast(Sync.error ? 'Verbindung fehlgeschlagen: ' + Sync.error : '✓ Mit deinem PC verbunden');
+    return true;
+  };
+  addEventListener('hashchange', connectFromHash);
+  (async () => {
+    await Sync.loadLocal(); Sync.status();
+    if (!(await connectFromHash()) && Sync.token) await Sync.run();
+    if (!Sync.token && !S.books.length) toast('Tipp: Über ⚙ verbindest du die App mit deinem PC.');
+  })();
+} else {
+  api('/api/state').catch(e => toast(/Failed to fetch|Keine Verbindung/.test(e.message) ? 'Keine Verbindung zum Programm – bitte neu starten.' : e.message));
+  setInterval(async () => {
+    try { const r = await (await fetch('/api/ping', { cache: 'no-store' })).json(); if (r.version !== S.version && !$('#modal').innerHTML) api('/api/state'); } catch (e) {}
+  }, 2000);
+  (async () => {
+    try { await Sync.loadLocal(); } catch (e) { return; }
+    Sync.status();
+    if (!Sync.token) return;
+    await Sync.run();
+    // Handy-App automatisch auf den neuesten Stand bringen, wenn das Programm neuer ist
+    if (Sync.pc.pagesUrl && Sync.pc.deployedVersion !== APP_VERSION)
+      fetch('/api/deploy', { method: 'POST' }).then(r => r.json()).then(r => { if (r.url) { Sync.pc.pagesUrl = r.url; Sync.pc.deployedVersion = APP_VERSION; } }).catch(() => {});
+  })();
+}
+setInterval(() => { if (document.visibilityState === 'visible') Sync.run(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') Sync.run(); });
+}
+</script>
+</body>
+</html>
